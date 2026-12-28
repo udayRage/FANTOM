@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Agents and transfer learning | FATHOM</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;700;800&amp;display=swap">
+<link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="code.css"></head><body>
+<nav><a href="../index.html">FATHOM</a><a href="../index.html#notebooks">All notebooks</a><a href="https://github.com/udayRage/FANTOM/blob/core/notebooks/11_agents_and_transfer_learning.ipynb">Notebook file</a></nav>
+<main class="book">
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=cell-0"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h1 id="Agents-and-transfer-learning">Agents and transfer learning<a class="anchor-link" href="#Agents-and-transfer-learning">¶</a></h1><p>The agents plan, run, check and explain an experiment. They <strong>transfer</strong> what earlier runs on other datasets have taught:</p>
+<ul>
+<li>the <code>minSup</code> that gives a wanted number of patterns,</li>
+<li>the execution settings,</li>
+<li>the membership functions of a similar attribute.</li>
+</ul>
+<p>What defines the result, that is, the thresholds and the membership functions, is proposed and has to be <strong>approved</strong>. This notebook uses no language model, and no data leave the computer.
+It needs <code>pip install "fathom-miner[agent]"</code> and Linux.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=cell-1">
+<div class="input">
+<div class="prompt input_prompt">In [1]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">fathom.agent</span><span class="w"> </span><span class="kn">import</span> <span class="n">FathomAgent</span><span class="p">,</span> <span class="n">Policy</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fathom.data.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">load</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">approve</span><span class="p">(</span><span class="n">question</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""In a terminal the agent asks. Here every request is shown and accepted, so that the notebook runs by itself."""</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"APPROVAL:"</span><span class="p">,</span> <span class="n">question</span><span class="p">[</span><span class="s2">"summary"</span><span class="p">],</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="kc">True</span>
+
+<span class="n">memory</span> <span class="o">=</span> <span class="n">tempfile</span><span class="o">.</span><span class="n">TemporaryDirectory</span><span class="p">()</span>                    <span class="c1"># use the default folder to keep the experience</span>
+<span class="n">agent</span> <span class="o">=</span> <span class="n">FathomAgent</span><span class="p">(</span><span class="n">policy</span><span class="o">=</span><span class="n">Policy</span><span class="p">(</span><span class="n">maxWorkers</span><span class="o">=</span><span class="mi">4</span><span class="p">),</span> <span class="n">approve</span><span class="o">=</span><span class="n">approve</span><span class="p">,</span> <span class="n">folder</span><span class="o">=</span><span class="n">memory</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=cell-2"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="A-request-in-words">A request in words<a class="anchor-link" href="#A-request-in-words">¶</a></h2><p>The request names no <code>minSup</code>. The agent proposes one from the experience, tests it, and corrects it with what each run reveals.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=cell-3">
+<div class="input">
+<div class="prompt input_prompt">In [2]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">database</span> <span class="o">=</span> <span class="n">load</span><span class="p">(</span><span class="s2">"pollution"</span><span class="p">,</span> <span class="n">rows</span><span class="o">=</span><span class="mi">2160</span><span class="p">)</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">agent</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">database</span><span class="p">,</span> <span class="s2">"periodic patterns with maxPer 240, about 300 patterns"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">summary</span><span class="p">())</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>APPROVAL: Mine periodic patterns with {'maxPer': 240, 'minSup': 415} in 2160 rows and 3053 labels, with 4 thread(s) (transfer); expected runtime about 0.045 s; limits: 300 s, 4096 MB. 
+
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>Experiment 20261228T140650-88ee86: COMPLETED
+Task: periodic patterns with {'maxPer': 240, 'minSup': 415}
+minSup was advised after 2 trial runs; the start was transferred from 4059 earlier tasks (novelty 1.8)
+Execution (transfer): predicted: 1.54 times as fast as the default settings, with 1.16 times their search memory
+Patterns: 253 in 0.044 s, peak memory 94.3 MB
+Validation: validated, certificate exact
+Report: /tmp/tmp9i0ck4gy/experiments/20261228T140650-88ee86/report.md
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=cell-4"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>The runs until the threshold was found:</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=cell-5">
+<div class="input">
+<div class="prompt input_prompt">In [3]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">result</span><span class="o">.</span><span class="n">advice</span><span class="p">[</span><span class="s2">"trail"</span><span class="p">]</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt output_prompt">Out[3]:</div>
+<div class="output_text output_subarea output_execute_result">
+<pre>[{'minSup': 443, 'patterns': 164}, {'minSup': 415, 'patterns': 253}]</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=cell-6"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p><strong>The certificate.</strong> <em>Exact</em> means that a program that shares no code with the search has recomputed every support and has tried every extension of every pattern: nothing is wrong and nothing is missing.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=cell-7">
+<div class="input">
+<div class="prompt input_prompt">In [4]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">result</span><span class="o">.</span><span class="n">validation</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt output_prompt">Out[4]:</div>
+<div class="output_text output_subarea output_execute_result">
+<pre>{'status': 'validated',
+ 'certificate': 'exact',
+ 'checks': [{'check': 'each checked pattern and all its extensions, recomputed on the whole database',
+   'passed': True,
+   'details': '253 of 253 patterns'}]}</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=cell-8"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="Neighbours-by-distance">Neighbours by distance<a class="anchor-link" href="#Neighbours-by-distance">¶</a></h2>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=cell-9">
+<div class="input">
+<div class="prompt input_prompt">In [5]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">near</span> <span class="o">=</span> <span class="n">agent</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">database</span><span class="p">,</span> <span class="s2">"about 100 patterns"</span><span class="p">,</span> <span class="n">neighbours</span><span class="o">=</span><span class="mi">25</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">near</span><span class="o">.</span><span class="n">summary</span><span class="p">())</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>APPROVAL: Mine georeferenced patterns with {'minSup': 497} in 2160 rows and 3053 labels, with 2 thread(s) (transfer); expected runtime about 0.024 s; limits: 300 s, 4096 MB. 
+
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>Experiment 20261228T140708-b7b934: COMPLETED
+Task: georeferenced patterns with {'minSup': 497}
+minSup was advised after 1 trial runs; the start was transferred from 4061 earlier tasks (novelty 1.8)
+Execution (transfer): predicted: 1.29 times as fast as the default settings, with 0.98 times their search memory
+Patterns: 72 in 0.042 s, peak memory 95.0 MB
+Validation: validated, certificate exact
+Report: /tmp/tmp9i0ck4gy/experiments/20261228T140708-b7b934/report.md
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=cell-10"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="Membership-functions-for-a-table-of-numbers">Membership functions for a table of numbers<a class="anchor-link" href="#Membership-functions-for-a-table-of-numbers">¶</a></h2><p>The agent proposes the terms from the data. Once approved, they are transferred to a similar attribute of the next dataset. These readings are <strong>simulated</strong>.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=cell-11">
+<div class="input">
+<div class="prompt input_prompt">In [6]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">simulated</span><span class="p">(</span><span class="n">seed</span><span class="p">,</span> <span class="n">shift</span><span class="p">):</span>
+    <span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="n">seed</span><span class="p">)</span>
+    <span class="n">day</span> <span class="o">=</span> <span class="mi">12</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">600</span><span class="p">)</span> <span class="o">*</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">24</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">{</span><span class="sa">f</span><span class="s2">"station</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">"</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="mi">25</span> <span class="o">+</span> <span class="n">shift</span> <span class="o">+</span> <span class="n">day</span> <span class="o">+</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">600</span><span class="p">),</span> <span class="mi">0</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">5</span><span class="p">)}</span>
+
+<span class="n">first</span> <span class="o">=</span> <span class="n">agent</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">simulated</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="n">units</span><span class="o">=</span><span class="s2">"µg/m³"</span><span class="p">,</span> <span class="n">parameters</span><span class="o">=</span><span class="p">{</span><span class="s2">"minSup"</span><span class="p">:</span> <span class="mf">0.1</span><span class="p">})</span>
+<span class="n">second</span> <span class="o">=</span> <span class="n">agent</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">simulated</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span> <span class="n">units</span><span class="o">=</span><span class="s2">"µg/m³"</span><span class="p">,</span> <span class="n">parameters</span><span class="o">=</span><span class="p">{</span><span class="s2">"minSup"</span><span class="p">:</span> <span class="mf">0.1</span><span class="p">})</span>
+<span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">run</span> <span class="ow">in</span> <span class="p">((</span><span class="s2">"first"</span><span class="p">,</span> <span class="n">first</span><span class="p">),</span> <span class="p">(</span><span class="s2">"second"</span><span class="p">,</span> <span class="n">second</span><span class="p">)):</span>
+    <span class="n">partition</span><span class="p">,</span> <span class="n">reason</span> <span class="o">=</span> <span class="n">run</span><span class="o">.</span><span class="n">partitions</span><span class="p">[</span><span class="s2">"station0"</span><span class="p">]</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="s2">"|"</span><span class="p">,</span> <span class="p">[</span><span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">b</span><span class="p">),</span> <span class="mi">1</span><span class="p">)</span> <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">partition</span><span class="o">.</span><span class="n">bounds</span><span class="p">],</span> <span class="s2">"|"</span><span class="p">,</span> <span class="n">reason</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>APPROVAL: Membership functions of station0: Low, Medium, High, with boundaries at 18.95, 30 µg/m³ and half-widths of 2.762, 2.762; terms with a third of the values each, since no earlier attribute is similar enough. 
+
+APPROVAL: Membership functions of station1: Low, Medium, High, with boundaries at 19.26, 29.77 µg/m³ and half-widths of 2.627, 2.627; terms with a third of the values each, since no earlier attribute is similar enough. 
+
+APPROVAL: Membership functions of station2: Low, Medium, High, with boundaries at 20.13, 30.23 µg/m³ and half-widths of 2.525, 2.525; terms with a third of the values each, since no earlier attribute is similar enough. 
+
+APPROVAL: Membership functions of station3: Low, Medium, High, with boundaries at 19.92, 30.64 µg/m³ and half-widths of 2.68, 2.68; terms with a third of the values each, since no earlier attribute is similar enough. 
+
+APPROVAL: Membership functions of station4: Low, Medium, High, with boundaries at 19.59, 30.24 µg/m³ and half-widths of 2.664, 2.664; terms with a third of the values each, since no earlier attribute is similar enough. 
+
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>APPROVAL: Mine frequent patterns with {'minSup': 0.1} in 600 rows and 15 labels, with 1 thread(s) (transfer); expected runtime about 0.0033 s; limits: 300 s, 4096 MB. 
+
+APPROVAL: Membership functions of station0: Low, Medium, High, with boundaries at 19.92, 30.64 µg/m³ and half-widths of 2.68, 2.68; transferred from station3 (distance 0.149; the same unit, so that the boundaries are kept). 
+
+APPROVAL: Membership functions of station1: Low, Medium, High, with boundaries at 19.92, 30.64 µg/m³ and half-widths of 2.68, 2.68; transferred from station3 (distance 0.159; the same unit, so that the boundaries are kept). 
+
+APPROVAL: Membership functions of station2: Low, Medium, High, with boundaries at 19.92, 30.64 µg/m³ and half-widths of 2.68, 2.68; transferred from station3 (distance 0.149; the same unit, so that the boundaries are kept). 
+
+APPROVAL: Membership functions of station3: Low, Medium, High, with boundaries at 19.92, 30.64 µg/m³ and half-widths of 2.68, 2.68; transferred from station3 (distance 0.161; the same unit, so that the boundaries are kept). 
+
+APPROVAL: Membership functions of station4: Low, Medium, High, with boundaries at 19.92, 30.64 µg/m³ and half-widths of 2.68, 2.68; transferred from station3 (distance 0.187; the same unit, so that the boundaries are kept). 
+
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>APPROVAL: Mine frequent patterns with {'minSup': 0.1} in 600 rows and 15 labels, with 1 thread(s) (transfer); expected runtime about 0.0031 s; limits: 300 s, 4096 MB. 
+
+first | [19.0, 30.0] | terms with a third of the values each, since no earlier attribute is similar enough
+second | [19.9, 30.6] | transferred from station3 (distance 0.149; the same unit, so that the boundaries are kept)
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=cell-12"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="The-record">The record<a class="anchor-link" href="#The-record">¶</a></h2><p>Every step is in a ledger whose entries are chained by checksums. The report cites them.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=cell-13">
+<div class="input">
+<div class="prompt input_prompt">In [7]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">report</span><span class="o">.</span><span class="n">read_text</span><span class="p">()[:</span><span class="mi">1800</span><span class="p">])</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre># Experiment 20261228T140650-88ee86
+
+Request: periodic patterns with maxPer 240, about 300 patterns
+
+## Database [L2]
+
+- temporal; 2160 rows, 1022 items, 3053 fuzzy labels, 1187749 entries
+- Labels per row: 2 to 1914, 549.9 on average
+
+## Plan [L9]
+
+- Patterns: periodic, with {'maxPer': 240, 'minSup': 415}
+- minSup [L8]: advised for 210 to 420 patterns after 2 runs; the start was transferred from 4059 earlier tasks (novelty 1.8)
+- Execution: {'workers': 4, 'chunksPerWorker': 4, 'join': 'auto', 'rowCost': 1.0, 'gallop': 16, 'restingBound': True, 'order': 'support'} (transfer): predicted: 1.54 times as fast as the default settings, with 1.16 times their search memory
+
+## Result [L12]
+
+- 253 patterns in 0.0438 s; peak memory 94.3 MB
+- Patterns by length: {1: 247, 2: 6}
+
+- Point(130.7140311 32.8044066) is Medium and Point(130.7141951 32.7262946) is Medium: the fuzzy support is 475.55, or 22.0% of 2160 rows; it is never absent for more than 110 time units. This is co-occurrence, not causation.
+- Point(130.7140311 32.8044066) is Medium and Point(130.7535418 32.8482694) is Medium: the fuzzy support is 462.14, or 21.4% of 2160 rows; it is never absent for more than 133 time units. This is co-occurrence, not causation.
+- Point(131.061519 31.719543) is Low and Point(131.0796778 31.76077) is Low: the fuzzy support is 454, or 21.0% of 2160 rows; it is never absent for more than 112 time units. This is co-occurrence, not causation.
+- Point(130.1504313 33.1849969) is Medium and Point(130.7140311 32.8044066) is Medium: the fuzzy support is 437.96, or 20.3% of 2160 rows; it is never absent for more than 112 time units. This is co-occurrence, not causation.
+- Point(130.4349005 33.0344876) is Medium and Point(130.7140311 32.8044066) is Medium: the fuzzy support is 435.95, or 20.2% of 216
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=cell-14">
+<div class="input">
+<div class="prompt input_prompt">In [8]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">memory</span><span class="o">.</span><span class="n">cleanup</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="turn"><span><a href="10_fewer_and_better_patterns.html">Previous: Top-k, closed and maximal patterns, and rules</a></span><span></span></div>
+</main></body></html>
