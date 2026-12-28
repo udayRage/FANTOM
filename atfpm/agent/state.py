@@ -94,7 +94,8 @@ class Memory:
 
     def new(self, objective: str) -> Experiment:
         """Start an experiment in a folder of its own."""
-        name = now()[:19].replace("-", "").replace(":", "") + "-" + uuid.uuid4().hex[:6]
+        # microseconds, so that the names of experiments started in the same second also sort by time
+        name = datetime.datetime.now(JST).strftime("%Y%m%dT%H%M%S%f") + "-" + uuid.uuid4().hex[:6]
         return Experiment(self.folder / name, objective)
 
     def entries(self) -> list[dict]:

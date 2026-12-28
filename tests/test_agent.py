@@ -14,7 +14,7 @@ from atfpm.agent.experience import PACKAGED
 from atfpm.agent.features import NAMES, features
 from atfpm.agent.reporting import checkNumbers, explain
 from atfpm.agent.schema import candidates, canonical, taskProblems, toExecution
-from atfpm.agent.state import Ledger
+from atfpm.agent.state import Ledger, Memory
 from atfpm.agent.transfer import (AttributeProfile, PartitionTransfer, Similarity, expectedImprovement, pareto, reference,
                                    residual, searchThreshold)
 from atfpm.data.synthetic import familyDatabase, randomDatabase
@@ -250,6 +250,12 @@ def test_claude_provider_sends_the_documented_request():
 def test_rules_read_simple_requests(text, family, parameters, target):
     found = RequirementAgent.rules(text)
     assert (found.family, found.parameters, found.targetPatterns) == (family, parameters, target)
+
+
+def test_experiments_are_listed_by_time(tmp_path):
+    memory = Memory(tmp_path)
+    started = [memory.new(str(k)).id for k in range(20)]
+    assert [entry["id"] for entry in memory.entries()] == started
 
 
 def test_requests_can_refer_to_the_last_experiment(tmp_path):

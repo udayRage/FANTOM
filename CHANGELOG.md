@@ -8,6 +8,7 @@ Every push to `main` is released, and the last part of the version counts the co
 - The README is rewritten: installation, a quick start with its output, a guide to the pattern families, and the input files.
 - Every public class and function has a description.
 - `python -m atfpm.agent --history` names the right pattern family for tasks without a request.
+- "Same as last time" refers to the right experiment, also if several started within one second.
 - Website: descriptions of all figures, an icon, and a readable marker in the dark theme.
 - The style check and the tests of the prototype run on GitHub.
 - Package page: links, keywords and classifiers.
