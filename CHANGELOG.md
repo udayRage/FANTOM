@@ -4,6 +4,7 @@ Every push to `main` is released, and the last part of the version counts the co
 
 ## 2026-12-28
 
+- Website: the membership functions show the six PM2.5 categories of the US EPA air quality index.
 - The name stands for Agentic-AI Transfer Learning based Fuzzy Pattern Mining.
 - The README is rewritten: installation, a quick start with its output, a guide to the pattern families, and the input files.
 - Every public class and function has a description.
