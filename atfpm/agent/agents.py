@@ -331,9 +331,9 @@ class LearningAgent:
     def __init__(self, experience: Experience, knowledge: PartitionTransfer):
         self.experience, self.knowledge = experience, knowledge
 
-    def record(self, task, source, found, execution, result) -> None:
+    def record(self, task, source, family, parameters, found, execution, result) -> None:
         """Store a run, unless it says nothing about the setting."""
         if "process ended without a result" in (result.get("message") or ""):
             return                                   # says nothing about the setting
-        self.experience.add(task, source, found, execution, result)
+        self.experience.add(task, source, family, parameters, found, execution, result)
 

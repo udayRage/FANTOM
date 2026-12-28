@@ -180,6 +180,25 @@ tuned for speed. Only execution settings, which cannot change the patterns, are 
 | `minSup` for a wanted number of patterns | a learned curve, corrected after every run by the error that the run reveals |
 | execution settings | a model of the earlier runs, plus a Gaussian process of its errors on the new dataset (Bayesian optimisation) |
 
+**What is stored.** Every run through the agents, trial runs included, becomes one record; a direct call of `atfpm.mine` stores nothing.
+
+| Field | Content |
+|---|---|
+| `family`, `parameters` | the kind of patterns, such as `periodic`, and its thresholds, such as `{"minSup": 0.05, "maxPer": 100}` |
+| `patterns`, `seconds`, `cpuSeconds`, `searchMemoryMB`, `status`, `digest` | what the run gave: the number of patterns, its cost, how it ended, and a checksum of the result |
+| `features` | 30 numbers that describe the data, the task and the computer; no rows and no labels |
+| `execution` | the seven execution settings |
+| `task`, `source`, `version`, `time`, `message` | checksums of the task and the database, and when and how it ran |
+
+| File | Content |
+|---|---|
+| `~/.cache/atfpm/experience.sqlite` | your runs, in the table `runs` |
+| `atfpm/agent/experience.jsonl.gz` | the runs that come with the package; they have no `family` and `parameters` |
+| `~/.cache/atfpm/partitions.json` | the membership functions that a person gave or approved |
+
+The models learn from `features`, `execution`, `patterns`, `seconds` and `searchMemoryMB`. `family` and `parameters` are there for your
+own analyses: `agent.experience.runs()` returns all records.
+
 **Modes.** `agent.learn(...)` runs a task with many settings to gain experience, `agent.recommend(...)` stops before the
 full run, and `Policy(autonomy="full")` works without asking, within the limits.
 

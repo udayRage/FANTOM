@@ -361,7 +361,8 @@ class AtfpmAgent:
             if run["status"] == "error":
                 raise RuntimeError(run["message"])
             self.learning.record(taskId(database, spec.family, parameters, neighbours), self._source(database),
-                                 meta.features(database, spec.family, parameters, neighbours), reference(), run)
+                                 spec.family, parameters, meta.features(database, spec.family, parameters, neighbours),
+                                 reference(), run)
             return run["patterns"] if run["status"] == "ok" else None
 
         support = np.bincount(database.labels, database.degrees, len(database.names)) / 10**9
@@ -395,7 +396,7 @@ class AtfpmAgent:
             experiment.ledger.record("execution", "trial", {"execution": setting, "rows": len(part)}, run)
             if run["status"] != "error":
                 self.learning.record(taskId(part, spec.family, scaled, neighbours), self._source(database),
-                                     meta.features(part, spec.family, scaled, neighbours), setting, run)
+                                     spec.family, scaled, meta.features(part, spec.family, scaled, neighbours), setting, run)
             return run if run["status"] == "ok" else None
 
         allowed = self.policy.autonomy != "manual" or self._gate(
@@ -422,7 +423,7 @@ class AtfpmAgent:
                     own = Session(path, neighbours)
                 entries["run"] = experiment.ledger.record("execution", "run", {
                     "family": spec.family, "parameters": parameters, "execution": execution, **limits}, run)
-                self.learning.record(task, source, found, execution, run)
+                self.learning.record(task, source, spec.family, parameters, found, execution, run)
                 verdict = self.monitoring.judge(run, execution, attempt)
                 experiment.ledger.record("monitoring", "judge", {"run": entries["run"]}, verdict)
                 if verdict["action"] != "retry":
@@ -477,7 +478,7 @@ class AtfpmAgent:
                 for setting in chosen:
                     run = session.run(family, parameters, setting, self.policy.maxSeconds, self.policy.maxMemoryMB,
                                       maxPatterns=self.policy.maxPatterns)
-                    self.learning.record(task, self._source(database), found, setting, run)
+                    self.learning.record(task, self._source(database), family, parameters, found, setting, run)
                     results.append((setting, run))
         if len({run["digest"] for _, run in results if run["status"] == "ok"}) > 1:
             raise RuntimeError("two execution settings gave different patterns")

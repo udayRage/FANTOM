@@ -31,7 +31,7 @@ def validateMiningResults(database: FuzzyDatabase, family: str, parameters: dict
 def updateLearningRepository(agent, database: FuzzyDatabase, family: str, parameters: dict, execution: dict, run: dict,
                              neighbours=None) -> None:
     """Add a measured run to the experience."""
-    agent.learning.record(taskId(database, family, parameters, neighbours), agent._source(database),
+    agent.learning.record(taskId(database, family, parameters, neighbours), agent._source(database), family, parameters,
                           meta.features(database, family, parameters, neighbours), execution, run)
     agent.configuration.refresh()
 

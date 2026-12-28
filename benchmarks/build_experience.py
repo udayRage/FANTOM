@@ -99,7 +99,7 @@ def settings(experience, source, spatial=False):
                     found = features(database, family, parameters, neighbours)
                     for setting in [reference(), *rng.sample(options, SETTINGS), reference()]:
                         result = session.run(family, parameters, setting, LIMIT, 4096)
-                        experience.add(task, name, found, setting, result)
+                        experience.add(task, name, family, parameters, found, setting, result)
                         digests.add(result.get("digest"))
                     assert len(digests - {None}) <= 1, "two settings gave different patterns"
                     print(name, number, len(database), len(database.names), parameters, result.get("patterns"),
@@ -125,7 +125,7 @@ def thresholds(experience, source, spatial=False, seconds=25, each=6):
                              maxPatterns=2_000_000)
             except MiningStopped:
                 break                                # lower thresholds give still more patterns
-            experience.add(taskId(database, family, parameters, neighbours), name,
+            experience.add(taskId(database, family, parameters, neighbours), name, family, parameters,
                            features(database, family, parameters, neighbours), reference(), {"status": "ok", "patterns": len(found), "seconds": found.runtime})
         number += 1
     print(name, number, "databases", flush=True)

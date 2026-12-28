@@ -1,6 +1,8 @@
 """The agents end to end: what they do, what they ask, and what they refuse."""
 
+import gzip
 import json
+import sqlite3
 from pathlib import Path
 
 import numpy as np
@@ -10,11 +12,12 @@ from atfpm import Partition, mine
 from atfpm.agent import AtfpmAgent, LocalProvider, ModelProvider, Policy, ProviderError
 from atfpm.agent.agents import MonitoringAgent, RequirementAgent
 from atfpm.agent.execution import Session
-from atfpm.agent.experience import PACKAGED
+from atfpm.agent.experience import PACKAGED, Experience
 from atfpm.agent.features import NAMES, features
 from atfpm.agent.reporting import checkNumbers, explain
 from atfpm.agent.schema import candidates, canonical, taskProblems, toExecution
 from atfpm.agent.state import Ledger, Memory
+from atfpm.agent.tools import updateLearningRepository
 from atfpm.agent.transfer import (AttributeProfile, PartitionTransfer, Similarity, expectedImprovement, pareto, reference,
                                    residual, searchThreshold)
 from atfpm.data.synthetic import familyDatabase, randomDatabase
@@ -82,6 +85,34 @@ def test_recommendation_and_learning_modes(tmp_path):
     learned = agent.learn(DATABASE, {"minSup": 0.05}, runs=5)
     assert learned["runs"] == 6 and learned["failed"] == 0 and len(agent.experience.runs(packaged=False)) == 6
     assert agent.recommend(DATABASE, parameters={"minSup": 0.05}).recommendation["origin"] == "memory"
+
+
+def test_runs_are_stored_with_their_family_and_thresholds(tmp_path):
+    agent, _ = agentFor(tmp_path)
+    agent.mine(DATABASE, 0.05, maxPer=200)
+    run = agent.experience.runs(packaged=False)[-1]
+    assert (run["family"], run["parameters"]) == ("periodic", {"maxPer": 200, "minSup": 0.05})
+    updateLearningRepository(agent, DATABASE, "correlated", {"minSup": 9, "minAllConf": 0.2}, reference(), {"status": "ok"})
+    run = agent.experience.runs(packaged=False)[-1]
+    assert (run["family"], run["parameters"]) == ("correlated", {"minSup": 9, "minAllConf": 0.2})
+    assert agent.experience.export(tmp_path / "runs.gz")
+    with gzip.open(tmp_path / "runs.gz", "rt") as file:
+        assert json.loads(file.readlines()[-1])["parameters"] == run["parameters"]
+
+
+def test_experience_of_an_earlier_version_is_kept(tmp_path):
+    old = ("task", "source", "features", "execution", "status", "seconds", "cpuSeconds", "searchMemoryMB", "patterns",
+           "digest", "message", "version", "time")
+    connection = sqlite3.connect(tmp_path / "old.sqlite")
+    connection.execute(f"CREATE TABLE runs (id INTEGER PRIMARY KEY, {', '.join(old)})")
+    connection.execute("INSERT INTO runs (task, features, execution, patterns) VALUES ('t', '{}', '{}', 7)")
+    connection.commit()
+    connection.close()
+    experience = Experience(tmp_path / "old.sqlite")
+    experience.add("u", "s", "georeferenced", {"minSup": 3, "neighbours": object()}, {}, {}, {"patterns": 8})
+    first, second = Experience(tmp_path / "old.sqlite").runs(packaged=False)
+    assert (first["patterns"], first["family"], first["parameters"]) == (7, None, None)
+    assert (second["patterns"], second["family"], second["parameters"]) == (8, "georeferenced", {"minSup": 3})
 
 
 def test_failures_have_a_reason_and_are_learned(tmp_path):
