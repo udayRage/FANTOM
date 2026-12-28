@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Use a server · ATFPM</title>
+<meta name="description" content="Connect ATFPM to a transfer-learning server, and switch uploads on or off while the model is still downloaded.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;700;800&amp;display=swap">
+<link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"></head><body>
+<nav><a href="index.html">ATFPM</a><a href="solo.html">Solo</a><a href="client.html" aria-current="page">Client</a><a href="server.html">Server</a><a href="developer.html">Developer</a><a href="index.html#notebooks">Notebooks</a><a href="https://github.com/veenaRage/atfpm">GitHub</a></nav>
+<main class="guide"><aside aria-label="On this page"><a href="#connect">Connect</a><a href="#switch">Switch uploads on or off</a><a href="#sent">What is sent</a><a href="#now">Update now, and check</a><a href="#public">The public server</a></aside><div>
+<h1>Use a server</h1>
+<p class="lead">A client downloads the pooled model of a server. It also uploads the numbers of its own runs, unless you switch that off.</p>
+<section id="connect"><h2>Connect</h2>
+<p>Ask the person who runs the server for its address and, for a private server, the token.</p>
+<pre>pip install "atfpm[agent]"
+export ATFPM_SERVER_TOKEN=the-token        # private servers only
+python -m atfpm.agent.client connect https://atfpm.example.org</pre>
+<p>If the server made its own certificate, add <code>--cafile cert.pem</code>. From then on, the agents upload after every experiment and download a new model once a day. If the server cannot be reached, the experiment continues and the next attempt is made after an hour.</p>
+</section>
+<section id="switch"><h2>Switch uploads on or off</h2>
+<p>Uploads and downloads are separate. Switching uploads off never stops the updated model from arriving.</p>
+<div class="scroll"><table class="wide"><tr><th>You want to</th><th>Command</th><th>Upload</th><th>Download</th></tr>
+<tr><td>Share and receive (default)</td><td><code>python -m atfpm.agent.client upload on</code></td><td>Yes</td><td>Yes</td></tr>
+<tr><td>Only receive</td><td><code>python -m atfpm.agent.client upload off</code></td><td>No</td><td>Yes</td></tr>
+<tr><td>Work alone</td><td><code>python -m atfpm.agent.client disconnect</code></td><td>No</td><td>No</td></tr></table></div>
+<p>To connect without ever uploading, use <code>connect https://atfpm.example.org --download-only</code>. Runs from a time when uploads were off are not sent later, unless you ask for it with <code>upload on --all</code>.</p>
+<p>The environment variables <code>ATFPM_UPLOAD=off</code> and <code>DO_NOT_TRACK=1</code> also switch uploads off, for example for everyone on a shared computer.</p>
+<p>In Python:</p>
+<pre>from atfpm.agent.client import Client
+
+client = Client()
+client.connect("https://atfpm.example.org", upload=False)
+client.download()                 # the updated model
+client.allowUpload(True)          # share the runs from now on</pre>
+</section>
+<section id="sent"><h2>What is sent</h2>
+<p>See the exact records before you decide:</p>
+<pre>python -m atfpm.agent.client preview --all</pre>
+<div class="scroll"><table class="wide"><tr><th>Sent</th><th>Never sent</th></tr>
+<tr><td>30 numbers that describe the data, the task and the computer, such as the number of rows, the density and the number of CPUs</td><td>Rows, degrees, labels, file names</td></tr>
+<tr><td>The pattern family and its thresholds</td><td>The patterns that were found, and your request in words</td></tr>
+<tr><td>The execution settings, runtime, memory and number of patterns</td><td>Error messages and the time of the run</td></tr>
+<tr><td>Two identifiers, one for the task and one for the dataset, made with a secret that stays on your computer</td><td>The checksums of your data, your name</td></tr></table></div>
+<p>These numbers can still reveal something, for example how large a dataset is. If even that is confidential, switch uploads off. As with every connection, the server sees your network address; it does not store it.</p>
+</section>
+<section id="now"><h2>Update now, and check</h2>
+<pre>python -m atfpm.agent.client download      # only fetch the model
+python -m atfpm.agent.client sync          # upload if that is on, then download
+python -m atfpm.agent.client status</pre>
+<p>The model is a list of runs in the file <code>~/.cache/atfpm/shared.jsonl.gz</code>. Your computer trains on it together with your own runs. To stop using it, run <code>disconnect --delete-model</code>.</p>
+</section>
+<section id="public"><h2>The public server</h2>
+<p>No public server exists yet. Once a release names one, the agents will use it by default. They will first show a notice that says what is shared and how to switch it off, and they will send nothing before the experiment after that notice.</p>
+</section>
+</div></main>
+<footer class="band"><p>ATFPM is free software under the AGPL-3.0 licence.</p><p><a href="https://github.com/veenaRage/atfpm">Source code</a> · <a href="https://github.com/veenaRage/atfpm/issues">Issues</a></p></footer>
+</body></html>

@@ -4,7 +4,7 @@
 <meta name="description" content="ATFPM finds patterns in fuzzy datasets with one compiled search, and with agents that plan, tune, run and check the experiment.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;700;800&amp;display=swap">
 <link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"></head><body>
-<nav><a href="index.html">ATFPM</a><a href="#start">Get started</a><a href="#notebooks">Notebooks</a><a href="#agents">Agents</a><a href="#parameters">Parameters</a><a href="https://github.com/veenaRage/atfpm">GitHub</a></nav>
+<nav><a href="index.html">ATFPM</a><a href="solo.html">Solo</a><a href="client.html">Client</a><a href="server.html">Server</a><a href="developer.html">Developer</a><a href="index.html#notebooks">Notebooks</a><a href="https://github.com/veenaRage/atfpm">GitHub</a></nav>
 <main>
 <section class="hero">
 <div class="say"><h1>ATFPM: Agentic Transfer Learning based Fuzzy Pattern Mining</h1>
@@ -23,7 +23,15 @@
 <p class="note">Move the reading: it passes gradually from one category to the next, and its degrees sum to 1. The limits between the categories are those of the <a href="https://aqs.epa.gov/aqsweb/documents/codetables/aqi_breakpoints.html">US EPA air quality index</a> for 24-hour PM2.5. How wide the transitions are is only an example. Every category is drawn equally wide.</p>
 </div></section>
 
-<section class="band" id="start"><h2>Get started</h2><div class="two"><div>
+<section class="band" id="users"><h2>Choose your guide</h2>
+<div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))">
+<div><a href="solo.html">Work alone</a><p>Install ATFPM and use it on one computer, without a server.</p></div>
+<div><a href="client.html">Use a server</a><p>Receive the pooled model, and decide whether to share your runs.</p></div>
+<div><a href="server.html">Run a server</a><p>Collect the runs of a group or of the public in an encrypted file.</p></div>
+<div><a href="developer.html">Develop</a><p>Change ATFPM, or connect another program to it.</p></div>
+</div></section>
+
+<section class="band" id="start" style="padding-top:0"><h2>Get started</h2><div class="two"><div>
 <p>ATFPM needs Python 3.12 or later. The first call after an installation compiles the search, which takes about ten seconds.</p>
 <pre>pip install "atfpm[all]"</pre>
 <p>Prepare a text file with one row per line: the labels, a colon, and their degrees, separated by tabs. The <a href="https://github.com/veenaRage/atfpm#input-files">README</a> describes the format. In a terminal, describe a database and its parameters, then mine it:</p>

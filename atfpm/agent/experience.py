@@ -54,17 +54,26 @@ class Experience:
             connection.execute(f"INSERT INTO runs ({', '.join(COLUMNS)}) VALUES ({', '.join('?' * len(COLUMNS))})",
                                [values[name] for name in COLUMNS])
 
+    def numbered(self, after: int = 0) -> list[tuple[int, dict]]:
+        """The runs of this computer whose number is larger than ``after``, with their numbers."""
+        with self._connect() as connection:
+            rows = connection.execute(f"SELECT id, {', '.join(COLUMNS)} FROM runs WHERE id > ? ORDER BY id", [after]).fetchall()
+        found = [(number, dict(zip(COLUMNS, row))) for number, *row in rows]
+        return [(number, run | {name: None if run[name] is None else json.loads(run[name]) for name in JSON})
+                for number, run in found]
+
     def runs(self, packaged: bool = True) -> list[dict]:
-        """All runs, those that come with ATFPM first."""
+        """All runs: those that come with ATFPM, those of the model that was downloaded from a server (see
+        :mod:`atfpm.agent.client`), and those of this computer; without ``packaged`` only the last."""
+        own = [run for _, run in self.numbered()]
+        if not packaged:
+            return own
         found = []
-        if packaged and PACKAGED.exists():
+        if PACKAGED.exists():
             with gzip.open(PACKAGED, "rt", encoding="utf-8") as file:
                 found = [{"family": None, "parameters": None} | json.loads(line) for line in file]
-        with self._connect() as connection:
-            for row in connection.execute(f"SELECT {', '.join(COLUMNS)} FROM runs ORDER BY id"):
-                run = dict(zip(COLUMNS, row))
-                found.append(run | {name: None if run[name] is None else json.loads(run[name]) for name in JSON})
-        return found
+        from atfpm.agent.sharing import downloaded
+        return found + downloaded(self.path.parent, own) + own
 
     def export(self, path: str | os.PathLike) -> int:
         """Write the runs of this file, without times and messages, as compressed JSON lines."""

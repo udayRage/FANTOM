@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "atfpm"
 version = "0.1.0.dev0"
-description = "Agentic-AI Transfer Learning based Fuzzy Pattern Mining"
+description = "Agentic Transfer Learning based Fuzzy Pattern Mining"
 readme = "README.md"
 license = "AGPL-3.0-only"
 requires-python = ">=3.12"
@@ -29,9 +29,10 @@ Changelog = "https://github.com/veenaRage/atfpm/blob/main/CHANGELOG.md"
 [project.optional-dependencies]
 agent = ["scikit-learn>=1.5"]
 claude = ["anthropic"]
+server = ["atfpm[agent]", "cryptography"]
 notebooks = ["atfpm[all]", "jupyterlab"]
 all = ["atfpm[agent]", "pandas", "matplotlib", "plotly"]
-test = ["atfpm[all]", "pytest", "nbformat", "nbclient", "ipykernel"]
+test = ["atfpm[all,server]", "pytest", "nbformat", "nbclient", "ipykernel"]
 
 [tool.setuptools.packages.find]
 include = ["atfpm*"]

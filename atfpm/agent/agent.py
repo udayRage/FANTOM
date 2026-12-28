@@ -204,7 +204,14 @@ class AtfpmAgent:
             result.state, result.reason = "FAILED", f"{type(error).__name__}: {error}"
         log("orchestrator", "end", {"state": result.state}, {"reason": result.reason})
         experiment.move(result.state, result.reason)
+        self._share()
         return result
+
+    def _share(self):
+        """Exchange runs with the server, if there is one; see :mod:`atfpm.agent.client`."""
+        from atfpm.agent.client import Client        # here, so that the client can also run as a program
+        if Client(self.experience.path.parent, timeout=10).afterExperiment():
+            self.configuration.refresh()
 
     # -- the steps -------------------------------------------------------------------------------------------------------
     def _gate(self, experiment, kind, summary, details, automatic=False):
@@ -483,6 +490,7 @@ class AtfpmAgent:
         if len({run["digest"] for _, run in results if run["status"] == "ok"}) > 1:
             raise RuntimeError("two execution settings gave different patterns")
         self.configuration.refresh()
+        self._share()
         good = [(run["seconds"], setting) for setting, run in results if run["status"] == "ok"]
         return {"task": task, "runs": len(results), "failed": len(results) - len(good),
                 "best": min(good, key=lambda x: x[0], default=None)}

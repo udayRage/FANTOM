@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Work alone · ATFPM</title>
+<meta name="description" content="Install ATFPM and use its agents on one computer, without a server.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;700;800&amp;display=swap">
+<link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"></head><body>
+<nav><a href="index.html">ATFPM</a><a href="solo.html" aria-current="page">Solo</a><a href="client.html">Client</a><a href="server.html">Server</a><a href="developer.html">Developer</a><a href="index.html#notebooks">Notebooks</a><a href="https://github.com/veenaRage/atfpm">GitHub</a></nav>
+<main class="guide"><aside aria-label="On this page"><a href="#install">Install</a><a href="#mine">Mine a database</a><a href="#learned">Where the knowledge is kept</a><a href="#alone">Make sure that nothing leaves the computer</a></aside><div>
+<h1>Work alone</h1>
+<p class="lead">One computer, no server. ATFPM still transfers what it learned from the runs that come with the package and from your own.</p>
+<section id="install"><h2>Install</h2>
+<p>Python 3.12 or later is needed, and Linux for the agents.</p>
+<pre>pip install "atfpm[all]"</pre>
+</section>
+<section id="mine"><h2>Mine a database</h2>
+<p>Without agents, you choose the parameters. Nothing is stored.</p>
+<pre>python -m atfpm database.txt --minSup 0.1 --maxPer 24</pre>
+<p>With agents, you say what you want. They propose what is missing, ask before the full run, and check the result.</p>
+<pre>from atfpm.agent import AtfpmAgent
+
+agent = AtfpmAgent()
+result = agent.run("database.txt",
+    "periodic patterns with maxPer 100, about 200 patterns")
+print(result.summary())</pre>
+</section>
+<section id="learned"><h2>Where the knowledge is kept</h2>
+<p>Every run of the agents is stored in <code>~/.cache/atfpm/experience.sqlite</code>, and approved membership functions in <code>partitions.json</code> beside it. The environment variable <code>ATFPM_HOME</code> chooses another folder.</p>
+</section>
+<section id="alone"><h2>Make sure that nothing leaves the computer</h2>
+<pre>python -m atfpm.agent.client disconnect</pre>
+<p>This decision is remembered. A version of ATFPM that knows a public server will then not use it. At present no public server exists, so nothing is sent unless you <a href="client.html">connect to a server</a>.</p>
+<p>A remote language model is separate from this: it is used only if you pass one and set <code>Policy(allowRemote=True)</code>.</p>
+</section>
+</div></main>
+<footer class="band"><p>ATFPM is free software under the AGPL-3.0 licence.</p><p><a href="https://github.com/veenaRage/atfpm">Source code</a> · <a href="https://github.com/veenaRage/atfpm/issues">Issues</a></p></footer>
+</body></html>

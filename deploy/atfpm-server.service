@@ -1,0 +1,25 @@
+# The public transfer-learning server as a service that starts with the computer and restarts after a failure.
+# Install: see https://udayrage.github.io/FANTOM/server.html#continuous
+[Unit]
+Description=ATFPM transfer-learning server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=atfpm
+ExecStart=/opt/atfpm/bin/python -m atfpm.agent.server --folder /var/lib/atfpm --key-file /etc/atfpm/server.key --public --behind-proxy
+Restart=always
+RestartSec=5
+StateDirectory=atfpm
+StateDirectoryMode=0700
+CacheDirectory=atfpm
+Environment=NUMBA_CACHE_DIR=/var/cache/atfpm
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+MemoryMax=2G
+
+[Install]
+WantedBy=multi-user.target

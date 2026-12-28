@@ -1,6 +1,6 @@
 # ATFPM
 
-**Agentic-AI Transfer Learning based Fuzzy Pattern Mining**
+**Agentic Transfer Learning based Fuzzy Pattern Mining**
 
 [![PyPI](https://img.shields.io/pypi/v/atfpm)](https://pypi.org/project/atfpm/)
 [![release](https://github.com/veenaRage/atfpm/actions/workflows/publish.yml/badge.svg)](https://github.com/veenaRage/atfpm/actions/workflows/publish.yml)
@@ -8,18 +8,27 @@
 [![licence: AGPL-3.0](https://img.shields.io/badge/licence-AGPL--3.0-blue)](https://github.com/veenaRage/atfpm/blob/main/LICENSE)
 
 ATFPM is a Python library that finds patterns in fuzzy data. In such data, an item belongs to a row only to a *degree* between 0 and 1: a
-PM2.5 reading of 28 µg/m³ can be *Medium* to the degree 0.75 and *High* to the degree 0.25. The name says what the library combines:
+PM2.5 reading of 52 µg/m³ can be *Unhealthy for sensitive groups* to the degree 0.78 and *Unhealthy* to the degree 0.22. The name says what the library combines:
 
 - **Fuzzy pattern mining.** One compiled, multithreaded search finds frequent, correlated, periodic, partially periodic,
   segment-periodic and georeferenced patterns, and a second one finds coverage patterns. The constraints of the first can be combined
   freely. Both replace the CPU programs for fuzzy data in [PAMI](https://github.com/UdayLab/PAMI).
-- **Agentic AI.** Agents turn a request in words into a mining task, plan it, run it within limits of time and memory, check the result
+- **Agentic.** Agents turn a request in words into a mining task, plan it, run it within limits of time and memory, check the result
   independently and explain it. A person approves the plan, and no language model is needed.
 - **Transfer learning.** The agents reuse what earlier datasets have taught: the membership functions, the threshold that gives a wanted
   number of patterns, and the fastest execution settings.
 
 [Website and notebooks](https://udayrage.github.io/FANTOM/) · [Changelog](https://github.com/veenaRage/atfpm/blob/main/CHANGELOG.md) · [Contributing](https://github.com/veenaRage/atfpm/blob/main/CONTRIBUTING.md) ·
 [Issues](https://github.com/veenaRage/atfpm/issues)
+
+## Choose your guide
+
+| You want to | Guide |
+|---|---|
+| use ATFPM on one computer, without a server | [Work alone](https://udayrage.github.io/FANTOM/solo.html) |
+| receive the pooled model of a server, and share your runs or not | [Use a server](https://udayrage.github.io/FANTOM/client.html), and [below](#sharing-what-was-learned) |
+| collect the runs of a group or of the public | [Run a server](https://udayrage.github.io/FANTOM/server.html), and [below](#sharing-what-was-learned) |
+| change ATFPM, or connect another program to it | [Develop](https://udayrage.github.io/FANTOM/developer.html) |
 
 ## Installation
 
@@ -30,6 +39,7 @@ Python 3.12 or later is needed, and Linux for the agents.
 | `pip install atfpm` | the mining core |
 | `pip install "atfpm[agent]"` | also the agents |
 | `pip install "atfpm[all]"` | also data frames, figures and maps |
+| `pip install "atfpm[server]"` | the agents and the transfer-learning server |
 
 The first call after an installation compiles the search, which takes about ten seconds; the compiled code is then kept.
 
@@ -194,6 +204,7 @@ tuned for speed. Only execution settings, which cannot change the patterns, are 
 |---|---|
 | `~/.cache/atfpm/experience.sqlite` | your runs, in the table `runs` |
 | `atfpm/agent/experience.jsonl.gz` | the runs that come with the package; they have no `family` and `parameters` |
+| `~/.cache/atfpm/shared.jsonl.gz` | the model of a server, if you use one: runs of other computers |
 | `~/.cache/atfpm/partitions.json` | the membership functions that a person gave or approved |
 
 The models learn from `features`, `execution`, `patterns`, `seconds` and `searchMemoryMB`. `family` and `parameters` are there for your
@@ -205,6 +216,36 @@ full run, and `Policy(autonomy="full")` works without asking, within the limits.
 **Language model.** None is needed. `LocalProvider(url)` uses a local server, and `AnthropicProvider()` uses Claude. A model
 gets the request and aggregates, never rows; a remote one needs `Policy(allowRemote=True)`. A threshold that the request
 does not state is rejected, and so is an explanation with a number that was not computed.
+
+### Sharing what was learned
+
+A server pools the runs of its clients, and every client trains on the pool. Uploads and downloads are separate: with uploads off, the
+updated model still arrives.
+
+| Mode | Command | Upload | Download |
+|---|---|---|---|
+| share and receive | `python -m atfpm.agent.client connect https://atfpm.example.org` | yes | yes |
+| only receive | `python -m atfpm.agent.client upload off` | no | yes |
+| alone | `python -m atfpm.agent.client disconnect` | no | no |
+
+While connected, the agents upload after every experiment and download once a day. `python -m atfpm.agent.client preview --all` shows
+exactly what would be sent: the features, thresholds, settings and costs of the runs, never rows, labels, file names or patterns.
+`ATFPM_UPLOAD=off` or `DO_NOT_TRACK=1` in the environment also switches uploads off.
+
+**No public server exists yet**, so nothing is sent unless you connect to a server. Once a release names one, the agents will use it by
+default, after a notice that says how to switch it off.
+
+A server for a group, with a token that its clients also put into `ATFPM_SERVER_TOKEN`:
+
+```
+pip install "atfpm[server]"
+export ATFPM_SERVER_TOKEN=a-long-random-text
+python -m atfpm.agent.server --folder atfpm-data --host 0.0.0.0 --tls-cert cert.pem --tls-key key.pem
+```
+
+It encrypts every run in `atfpm-data/pool.sqlite`. Keep a copy of its key, `~/.config/atfpm/server.key`, in another place: without the key
+the runs are lost. The [server guide](https://udayrage.github.io/FANTOM/server.html) explains a server for everyone that runs continuously.
+Whether pooled runs of several users improve the recommendations has not been measured yet.
 
 ### Does the transfer help?
 
@@ -229,7 +270,7 @@ computer with at most 4 threads, and most of the gain in runtime comes from the 
 patterns are not in the experience yet: there the agent uses defaults until it has runs of its own.
 The transfer of membership functions has been tested for correctness, but not for its benefit to users.
 
-**Not built:** federated learning, which should follow only after the central model is validated on more real data; energy
+**Not built:** federated learning, in which the runs themselves would stay with the clients and which should follow only after the central model is validated on more real data; energy
 measurement; GPU and distributed execution.
 
 ## Where PAMI's programs went
@@ -268,7 +309,7 @@ measurement; GPU and distributed execution.
 | `atfpm.fuzzify` | membership functions, and conversion of tables and files of quantities |
 | `atfpm.patterns` | the pattern families by question: `occurrence`, `time`, `space`, `cover` |
 | `atfpm.engine` | the two searches (co-occurrence, coverage), top-k, exact arithmetic, results |
-| `atfpm.agent` | the agents, transfer learning, validation, experience and command line |
+| `atfpm.agent` | the agents, transfer learning, validation, experience, the server and its clients, and command line |
 | `atfpm.baselines`, `atfpm.visualise` | methods for ablation studies; figures and maps |
 
 An early experiment is in `prototype/`; it is not part of the package.
