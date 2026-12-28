@@ -21,13 +21,12 @@ import numpy as np
 
 from build_experience import block, nearby
 from atfpm import MiningStopped, mine
-from atfpm.agent import features as meta
 from atfpm.agent.agents import ConfigurationAgent
 from atfpm.agent.experience import Experience
 from atfpm.agent.schema import encode
 from atfpm.agent.transfer import ExecutionTransfer, ThresholdTransfer, _balance, _forest, _predict, reference, \
     searchThreshold
-from atfpm.data.synthetic import FAMILIES, familyDatabase
+from atfpm.data.synthetic import familyDatabase
 
 
 def execution(runs, everything):

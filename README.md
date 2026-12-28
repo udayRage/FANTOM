@@ -1,72 +1,145 @@
 # ATFPM
 
-Agentic Transfer-learning for Fuzzy Pattern Mining: agentic AI and transfer learning for pattern mining in fuzzy
-datasets.
+**Agentic-AI Transfer Learning based Fuzzy Pattern Mining**
 
-The mining core replaces the CPU programs for fuzzy data in [PAMI](https://github.com/UdayLab/PAMI) by one
-compiled, multithreaded search, whose constraints can be combined freely. On top of it, agents plan, tune, run, check
-and explain an experiment, and transfer to a new dataset what earlier ones have taught (see [Agents](#agents)). An early
-experiment is in `prototype/`.
+[![PyPI](https://img.shields.io/pypi/v/atfpm)](https://pypi.org/project/atfpm/)
+[![release](https://github.com/veenaRage/atfpm/actions/workflows/publish.yml/badge.svg)](https://github.com/veenaRage/atfpm/actions/workflows/publish.yml)
+[![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)](https://www.python.org/)
+[![licence: AGPL-3.0](https://img.shields.io/badge/licence-AGPL--3.0-blue)](https://github.com/veenaRage/atfpm/blob/main/LICENSE)
 
-Install it with `pip install atfpm`, or `pip install "atfpm[all]"` with the agents and figures. It needs Python 3.12 or later.
+ATFPM is a Python library that finds patterns in fuzzy data. In such data, an item belongs to a row only to a *degree* between 0 and 1: a
+PM2.5 reading of 28 µg/m³ can be *Medium* to the degree 0.75 and *High* to the degree 0.25. The name says what the library combines:
+
+- **Fuzzy pattern mining.** One compiled, multithreaded search finds frequent, correlated, periodic, partially periodic,
+  segment-periodic and georeferenced patterns, and a second one finds coverage patterns. The constraints of the first can be combined
+  freely. Both replace the CPU programs for fuzzy data in [PAMI](https://github.com/UdayLab/PAMI).
+- **Agentic AI.** Agents turn a request in words into a mining task, plan it, run it within limits of time and memory, check the result
+  independently and explain it. A person approves the plan, and no language model is needed.
+- **Transfer learning.** The agents reuse what earlier datasets have taught: the membership functions, the threshold that gives a wanted
+  number of patterns, and the fastest execution settings.
+
+[Website and notebooks](https://udayrage.github.io/FANTOM/) · [Changelog](https://github.com/veenaRage/atfpm/blob/main/CHANGELOG.md) · [Contributing](https://github.com/veenaRage/atfpm/blob/main/CONTRIBUTING.md) ·
+[Issues](https://github.com/veenaRage/atfpm/issues)
+
+## Installation
+
+Python 3.12 or later is needed, and Linux for the agents.
+
+| Command | Installs |
+|---|---|
+| `pip install atfpm` | the mining core |
+| `pip install "atfpm[agent]"` | also the agents |
+| `pip install "atfpm[all]"` | also data frames, figures and maps |
+
+The first call after an installation compiles the search, which takes about ten seconds; the compiled code is then kept.
+
+## Quick start
 
 ```python
 import atfpm
 
-database = atfpm.FuzzyDatabase.fromRows(
+database = atfpm.FuzzyDatabase.fromRows(                             # or FuzzyDatabase.fromFile("database.txt")
     [["PM2.5.High", "NO2.High"], ["PM2.5.High", "NO2.Low"], ["PM2.5.High", "NO2.High"]],
-    [[0.8, 0.6], [0.5, 1.0], [0.9, 0.7]], stamps=[1, 2, 4])          # or FuzzyDatabase.fromFile("database.txt")
-for parameter in atfpm.parameters(database):                        # what this database needs and allows
+    [[0.8, 0.6], [0.5, 1.0], [0.9, 0.7]],
+    stamps=[1, 2, 4])
+
+for parameter in atfpm.parameters(database):                         # what this database needs and allows
     print(parameter.name, parameter.status, parameter.reason)
+
 patterns = atfpm.mine(database, minSup=1, maxPer=3)
-print(patterns.top(3))
+for labels, measures in patterns.top(3):
+    print(labels, measures)
 ```
 
-In a terminal: `python -m atfpm database.txt` describes the database and its parameters, and
-`python -m atfpm database.txt --minSup 0.1 --maxPer 24` mines it.
+The last loop prints:
+
+```
+('PM2.5.High',) {'support': 2.2, 'periodicity': 2}
+('NO2.High',) {'support': 1.3, 'periodicity': 3}
+('NO2.High', 'PM2.5.High') {'support': 1.3, 'periodicity': 3}
+```
+
+The degree of a pattern in a row is the smallest degree of its labels there, and its **support** is the sum of these degrees over all
+rows. `{NO2.High, PM2.5.High}` occurs in the first and the last row, so its support is 0.6 + 0.7 = 1.3. Its **periodicity**, the longest
+time without it, is 3. An int `minSup` is an absolute support, and a float is a proportion of the rows.
 
 If you know how many patterns you want, but no threshold, ask for the strongest ones. A large result can be condensed:
 
 ```python
-best = atfpm.mineTopK(database, k=20, minLength=2, maxPer=3)        # exact, ties included
+best = atfpm.mineTopK(database, k=20, minLength=2, maxPer=3)         # exact, ties included
 patterns.closed(), patterns.maximal()                                # without the patterns that others imply
 patterns.rules(minConf=0.6, minLift=1.2)                             # fuzzy association rules
 ```
 
-## Notebooks
+In a terminal, the first command describes a database and its parameters, and the second mines it:
 
-`notebooks/` has one executed notebook for every algorithm, each with a small example that can be checked by hand, real data and
-a parameter study. Install with `pip install -e ".[notebooks]"` and start `jupyter lab notebooks`.
+```
+python -m atfpm database.txt
+python -m atfpm database.txt --minSup 0.1 --maxPer 24
+```
 
-| Notebook | Algorithm in PAMI | Data |
+## Which patterns do you need?
+
+Every family has a function in `atfpm.patterns` and an executed notebook, with a small example that can be checked by hand, real data and a
+parameter study.
+
+| Question | Function | Notebook |
 |---|---|---|
-| `01_membership_functions` | the converters | supermarket |
-| `02_frequent_patterns` | FFI-Miner, MFFI-Miner | supermarket |
-| `03_correlated_patterns` | FCP-growth | supermarket |
-| `04_periodic_patterns` | FPFP-Miner | PM2.5 in Japan |
-| `05_partially_periodic_patterns` | FPPFP-Miner, two-phase baseline | rain in Japan |
-| `06_segment_periodic_patterns` | F3P-Miner | PM2.5, cut into days |
-| `07_georeferenced_patterns` | FFSP-Miner | rain in Japan |
-| `08_georeferenced_periodic_patterns` | FGPFP-Miner | PM2.5 in Japan |
-| `09_coverage_patterns` | FuzzyCMine | supermarket |
-| `10_fewer_and_better_patterns` | new: top-k, closed, maximal, rules | supermarket, rain |
-| `11_agents_and_transfer_learning` | the agents | PM2.5, simulated readings |
+| Which items occur together often? | `frequent` | [02](https://udayrage.github.io/FANTOM/notebooks/02_frequent_patterns.html) |
+| Which items belong together, also if they are rare? | `correlated` | [03](https://udayrage.github.io/FANTOM/notebooks/03_correlated_patterns.html) |
+| Which items occur together regularly? | `periodic` | [04](https://udayrage.github.io/FANTOM/notebooks/04_periodic_patterns.html) |
+| Which are regular for some time, even if absent for long at others? | `partiallyPeriodic` | [05](https://udayrage.github.io/FANTOM/notebooks/05_partially_periodic_patterns.html) |
+| Which events happen at the same time of the day, day after day? | `segmentPeriodic` | [06](https://udayrage.github.io/FANTOM/notebooks/06_segment_periodic_patterns.html) |
+| Which nearby places behave alike at the same time? | `georeferenced` | [07](https://udayrage.github.io/FANTOM/notebooks/07_georeferenced_patterns.html) |
+| Which nearby places behave alike regularly? | `georeferencedPeriodic` | [08](https://udayrage.github.io/FANTOM/notebooks/08_georeferenced_periodic_patterns.html) |
+| Which few items reach many rows without repeating each other? | `coverage` | [09](https://udayrage.github.io/FANTOM/notebooks/09_coverage_patterns.html) |
+
+Three more notebooks explain [membership functions](https://udayrage.github.io/FANTOM/notebooks/01_membership_functions.html),
+[shorter results](https://udayrage.github.io/FANTOM/notebooks/10_fewer_and_better_patterns.html) (top-k, closed, maximal, rules) and
+[the agents](https://udayrage.github.io/FANTOM/notebooks/11_agents_and_transfer_learning.html). To run them yourself:
+
+```
+git clone https://github.com/veenaRage/atfpm.git
+cd atfpm
+pip install -e ".[notebooks]"
+jupyter lab notebooks
+```
 
 The data come from the [dataset page](https://u-aizu.ac.jp/~udayrage/download.html). `atfpm.data.datasets.load("pollution", rows=2160)`
-downloads only as much of a file as it needs and keeps it in `~/.cache/atfpm/datasets`.
+downloads only as much of a file as it needs and keeps it in `~/.cache/atfpm/datasets`. Set `ATFPM_HOME` to use another folder than
+`~/.cache/atfpm`, where the agents also keep their experiments and experience.
 
-## Hierarchy
+## Input files
 
-| Package | Content |
-|---|---|
-| `atfpm.data` | the fuzzy database (transactional, temporal, segmented), neighbourhoods (files or distances), profile, public and synthetic data |
-| `atfpm.fuzzify` | membership functions, and conversion of tables and files of quantities |
-| `atfpm.patterns` | the pattern families by question: `occurrence`, `time`, `space`, `cover` |
-| `atfpm.engine` | the two searches (co-occurrence, coverage), top-k, exact arithmetic, results |
-| `atfpm.agent` | the agents, transfer learning, validation, experience and command line |
-| `atfpm.baselines`, `atfpm.visualise` | methods for ablation studies; figures and maps |
+A database is a text file with one row per line: the labels, a colon, and the degree of every label in the same order.
+Labels and degrees are separated by tabs (or by another `sep`). A label is `item.term`, and a degree lies between 0 and 1.
+The kind of database is recognised from the first row.
 
-## Agents
+| Kind | A row is | Example (gaps are tabs) |
+|---|---|---|
+| transactional | a transaction | `a.Low  b.High:0.8  0.3` |
+| temporal | a transaction that starts with its timestamp, an int | `5  a.Low  b.High:0.8  0.3` |
+| segmented | a segment, such as a day, that starts with the position of every label | `1  2:a.Low  b.High:0.8  0.3` |
+
+A file of neighbours holds an item and then its neighbours on every line, separated by tabs. For a table of numbers, use
+`fuzzifyTable`, and for a file of quantities `fuzzifyFile`; see the notebook on [membership functions](https://udayrage.github.io/FANTOM/notebooks/01_membership_functions.html).
+
+## Parameters
+
+| Parameter | Status | Depends on |
+|---|---|---|
+| `minSup` | **compulsory** for every co-occurrence search | nothing |
+| `minRF`, `minCS`, `maxOR` | **compulsory** for coverage | nothing |
+| a `Partition` | **compulsory** if the data are quantities | the data hold no degrees yet |
+| `maxPer` | optional | timestamps |
+| `maxIAT` with `minPS` | optional, given together | distinct timestamps |
+| `neighbours` | optional | items with a location; `Neighbours.fromCoordinates(items, km)` computes them |
+| `minAllConf`, `termsPerItem`, `maxLength` | optional | several items, or several terms per item |
+
+Always active, without a parameter: at most one term of an item per pattern, exact sums, all pruning techniques. Chosen
+from the data: the kind of database, the way in which two lists are joined, and the number of threads.
+
+## Agents and transfer learning
 
 ```python
 from atfpm.agent import AtfpmAgent
@@ -78,8 +151,8 @@ result = agent.run(table, units="µg/m³", request="frequent patterns")      # a
 print(result.summary(), result.patterns())
 ```
 
-In a terminal: `python -m atfpm.agent database.txt "periodic patterns with maxPer 100"`. Install with
-`pip install "atfpm[agent]"`; the agents need Linux.
+In a terminal: `python -m atfpm.agent database.txt "periodic patterns with maxPer 100"`. `python -m atfpm.agent --history` lists the
+experiments so far.
 
 The behaviour follows `PAMI.agent`: the plan is approved before the full run, runs take place in a separate process with
 limits of time and memory, a result is checked independently, and every number in the report cites an entry of a ledger.
@@ -107,6 +180,25 @@ tuned for speed. Only execution settings, which cannot change the patterns, are 
 | `minSup` for a wanted number of patterns | a learned curve, corrected after every run by the error that the run reveals |
 | execution settings | a model of the earlier runs, plus a Gaussian process of its errors on the new dataset (Bayesian optimisation) |
 
+**What is stored.** Every run through the agents, trial runs included, becomes one record; a direct call of `atfpm.mine` stores nothing.
+
+| Field | Content |
+|---|---|
+| `family`, `parameters` | the kind of patterns, such as `periodic`, and its thresholds, such as `{"minSup": 0.05, "maxPer": 100}` |
+| `patterns`, `seconds`, `cpuSeconds`, `searchMemoryMB`, `status`, `digest` | what the run gave: the number of patterns, its cost, how it ended, and a checksum of the result |
+| `features` | 30 numbers that describe the data, the task and the computer; no rows and no labels |
+| `execution` | the seven execution settings |
+| `task`, `source`, `version`, `time`, `message` | checksums of the task and the database, and when and how it ran |
+
+| File | Content |
+|---|---|
+| `~/.cache/atfpm/experience.sqlite` | your runs, in the table `runs` |
+| `atfpm/agent/experience.jsonl.gz` | the runs that come with the package; they have no `family` and `parameters` |
+| `~/.cache/atfpm/partitions.json` | the membership functions that a person gave or approved |
+
+The models learn from `features`, `execution`, `patterns`, `seconds` and `searchMemoryMB`. `family` and `parameters` are there for your
+own analyses: `agent.experience.runs()` returns all records.
+
 **Modes.** `agent.learn(...)` runs a task with many settings to gain experience, `agent.recommend(...)` stops before the
 full run, and `Policy(autonomy="full")` works without asking, within the limits.
 
@@ -117,7 +209,7 @@ does not state is rejected, and so is an explanation with a number that was not 
 ### Does the transfer help?
 
 Nine sources (six synthetic families; blocks of PM2.5, vegetation and rain data) were each held out in turn, and the models
-were trained on the others (`benchmarks/evaluate_transfer.py`).
+were trained on the others ([`benchmarks/evaluate_transfer.py`](https://github.com/veenaRage/atfpm/blob/main/benchmarks/evaluate_transfer.py)).
 
 | Question | Transfer | Without | Best possible |
 |---|---|---|---|
@@ -139,21 +231,6 @@ The transfer of membership functions has been tested for correctness, but not fo
 
 **Not built:** federated learning, which should follow only after the central model is validated on more real data; energy
 measurement; GPU and distributed execution.
-
-## Parameters
-
-| Parameter | Status | Depends on |
-|---|---|---|
-| `minSup` | **compulsory** for every co-occurrence search | nothing |
-| `minRF`, `minCS`, `maxOR` | **compulsory** for coverage | nothing |
-| a `Partition` | **compulsory** if the data are quantities | the data hold no degrees yet |
-| `maxPer` | optional | timestamps |
-| `maxIAT` with `minPS` | optional, given together | distinct timestamps |
-| `neighbours` | optional | items with a location; `Neighbours.fromCoordinates(items, km)` computes them |
-| `minAllConf`, `termsPerItem`, `maxLength` | optional | several items, or several terms per item |
-
-Always active, without a parameter: at most one term of an item per pattern, exact sums, all pruning techniques. Chosen
-from the data: the kind of database, the way in which two lists are joined, and the number of threads.
 
 ## Where PAMI's programs went
 
@@ -183,15 +260,30 @@ from the data: the kind of database, the way in which two lists are joined, and 
 - Degrees are exact up to nine decimals and rounded beyond.
 - Fuzzification does not round the degrees; PAMI's converters round to two decimals.
 
+## Structure of the package
+
+| Package | Content |
+|---|---|
+| `atfpm.data` | the fuzzy database (transactional, temporal, segmented), neighbourhoods (files or distances), profile, public and synthetic data |
+| `atfpm.fuzzify` | membership functions, and conversion of tables and files of quantities |
+| `atfpm.patterns` | the pattern families by question: `occurrence`, `time`, `space`, `cover` |
+| `atfpm.engine` | the two searches (co-occurrence, coverage), top-k, exact arithmetic, results |
+| `atfpm.agent` | the agents, transfer learning, validation, experience and command line |
+| `atfpm.baselines`, `atfpm.visualise` | methods for ablation studies; figures and maps |
+
+An early experiment is in `prototype/`; it is not part of the package.
+
 ## Development
+
+[CONTRIBUTING.md](https://github.com/veenaRage/atfpm/blob/main/CONTRIBUTING.md) explains how to set up, test and propose a change, and
+[CHANGELOG.md](https://github.com/veenaRage/atfpm/blob/main/CHANGELOG.md) lists what changed.
 
 `tests/cases/*.json` holds small databases with parameters and expected results for every algorithm. The results come from an
 independent enumeration (`tests/make_cases.py`), not from ATFPM. `ATFPM_NOTEBOOKS=1 python -m pytest tests/test_notebooks.py` also
 runs the notebooks, which downloads data. `.github/workflows/tests.yml` runs the tests on Python 3.12 and 3.14.
 
-Python 3.12 or later. `python -m pytest` compares every combination of constraints with an enumeration of the
-definitions, and all miners above with recorded results of PAMI (`benchmarks/pami_reference.py`). The first call after
-an installation compiles the search, which takes about ten seconds; the compiled code is then kept.
+`python -m pytest` compares every combination of constraints with an enumeration of the definitions, and all miners above with recorded
+results of PAMI (`benchmarks/pami_reference.py`).
 
 ### Releases
 
@@ -199,3 +291,7 @@ Every push to `main` is released by `.github/workflows/publish.yml`: if the test
 from there and tried, and then goes to PyPI. The version is the `MAJOR.MINOR` of `pyproject.toml` followed by the number of
 commits, so it grows by itself. To release from your own computer, with your tokens in `~/.pypirc`, run `./release.sh`;
 `./release.sh --help` lists the options. The workflow needs the repository secrets `TEST_PYPI_API_TOKEN` and `PYPI_API_TOKEN`.
+
+## Licence
+
+ATFPM is free software under the [GNU Affero General Public License, version 3](https://github.com/veenaRage/atfpm/blob/main/LICENSE).

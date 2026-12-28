@@ -15,6 +15,8 @@ _POINT = re.compile(r"\(\s*-?\d+(\.\d+)?[\s,]+-?\d+(\.\d+)?\s*\)")
 
 @dataclass(frozen=True, slots=True)
 class Profile:
+    """Statistics of a database; see :func:`profile`."""
+
     kind: Kind
     rows: int
     items: int
@@ -33,6 +35,7 @@ class Profile:
 
 
 def profile(database: FuzzyDatabase) -> Profile:
+    """The size, density, terms and time gaps of a database."""
     lengths = np.diff(database.indptr)
     rows, items = len(database), len(database.itemNames)
     support = kernels.labelStatistics(database.indptr, database.labels, database.degrees, len(database.names),
@@ -58,6 +61,8 @@ def profile(database: FuzzyDatabase) -> Profile:
 
 
 class Status(StrEnum):
+    """Whether a parameter is needed or can be used."""
+
     compulsory = "compulsory"                        # always needed
     optional = "optional"                            # meaningful for this database
     unavailable = "unavailable"                      # this database lacks what the parameter needs
@@ -65,6 +70,8 @@ class Status(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class Parameter:
+    """A parameter of :func:`atfpm.mine`, its status for a database, and the reason."""
+
     name: str
     status: Status
     reason: str

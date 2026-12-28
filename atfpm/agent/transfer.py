@@ -36,6 +36,7 @@ class AttributeProfile:
 
     @classmethod
     def of(cls, name: str, values, unit: str = "") -> "AttributeProfile":
+        """The profile of a column of numbers."""
         values = np.asarray(values, float).ravel()
         known = values[np.isfinite(values)]
         if not len(known):
@@ -63,6 +64,7 @@ class PartitionTransfer:
                     entry["profile"]["quantiles"])}), Partition(**entry["partition"])))
 
     def learn(self, profile: AttributeProfile, partition: Partition) -> None:
+        """Store a partition that a person gave or approved."""
         if (profile, partition) in self.entries:
             return
         self.entries.append((profile, partition))
@@ -136,10 +138,12 @@ class Similarity:
         return float(gap / self.usual)
 
     def knows(self, target) -> bool:
+        """Whether the target is similar enough to the experience."""
         return self.novelty(target) <= self.limit
 
 
 def vector(features: dict, without=MACHINE) -> list[float]:
+    """The features as numbers in a fixed order."""
     from atfpm.agent.features import NAMES
     return [features[name] for name in NAMES if name not in without]
 
@@ -256,6 +260,7 @@ class ExecutionTransfer:
             self.seconds = _forest(*zip(*base))
 
     def knows(self, features: dict) -> bool:
+        """Whether the experience has a similar task."""
         return self.ready and self.similarity.knows(vector(features, ())[:self._machine])
 
     def referenceSeconds(self, features: dict) -> float:
@@ -263,6 +268,7 @@ class ExecutionTransfer:
         return math.exp(float(_predict(self.seconds, [vector(features, ())])[0][0]))
 
     def predict(self, features: dict, settings: list[dict], cost: str = "seconds"):
+        """Mean and deviation of the log cost of each setting, relative to the reference."""
         task = vector(features, ())
         return _predict(self.models[cost], [task + encode(s) for s in settings])
 
@@ -274,6 +280,7 @@ class ExecutionTransfer:
 
 
 def reference() -> dict:
+    """The setting with which all others are compared."""
     return canonical({"workers": 1, "chunksPerWorker": 32, "join": "auto", "rowCost": 1.0, "gallop": 16,
                       "restingBound": True, "order": "support"})
 
@@ -294,6 +301,7 @@ def residual(settings, mean, deviation, observed, predicted, length: float = 1.0
 
 
 def expectedImprovement(mean, deviation, best: float) -> np.ndarray:
+    """How much each setting is expected to improve on the ``best`` cost."""
     z = (best - mean) / deviation
     normal = np.exp(-z**2 / 2) / math.sqrt(2 * math.pi)
     cumulative = np.array([0.5 * (1 + math.erf(v / math.sqrt(2))) for v in z])

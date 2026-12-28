@@ -5,11 +5,26 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "atfpm"
 version = "0.1.0.dev0"
-description = "Agentic AI and transfer learning for pattern mining in fuzzy datasets"
+description = "Agentic-AI Transfer Learning based Fuzzy Pattern Mining"
 readme = "README.md"
 license = "AGPL-3.0-only"
 requires-python = ">=3.12"
 dependencies = ["numpy>=2", "numba>=0.63"]
+keywords = ["pattern mining", "fuzzy data", "periodic patterns", "transfer learning", "agents", "data mining"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering :: Information Analysis",
+]
+
+[project.urls]
+Homepage = "https://github.com/veenaRage/atfpm"
+Documentation = "https://udayrage.github.io/FANTOM/"
+Issues = "https://github.com/veenaRage/atfpm/issues"
+Changelog = "https://github.com/veenaRage/atfpm/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 agent = ["scikit-learn>=1.5"]
@@ -26,3 +41,14 @@ include = ["atfpm*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 125
+extend-exclude = ["notebooks"]
+
+[tool.ruff.lint]
+select = ["E9", "F", "D1"]                   # errors, unused names, missing descriptions
+ignore = ["D105", "D107"]
+
+[tool.ruff.lint.per-file-ignores]
+"{benchmarks,docs,prototype,tests}/**" = ["D1"]

@@ -15,10 +15,12 @@ from atfpm.agent.state import Memory
 
 
 def number(text: str):
+    """An int, or a float if the text has a decimal point or an exponent."""
     return float(text) if set(text) & set(".eE") else int(text)
 
 
 def main(arguments=None) -> int:
+    """Run the command line and return its exit status."""
     parser = argparse.ArgumentParser(prog="python -m atfpm.agent", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     add = parser.add_argument

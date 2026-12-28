@@ -28,6 +28,8 @@ from atfpm.engine.fixedPoint import UNIT, degreeToUnits
 
 
 class Kind(StrEnum):
+    """What a row of a database is; see the table above."""
+
     transactional = "transactional"
     temporal = "temporal"
     segmented = "segmented"
@@ -167,6 +169,8 @@ class FuzzyDatabase:
     @classmethod
     def fromRows(cls, rows: Iterable[Sequence[str]], degrees: Iterable[Sequence[float]],
                  stamps: Sequence[int] | None = None, start: int = 0) -> "FuzzyDatabase":
+        """A database from Python lists: the labels of every row, their degrees, and timestamps for a temporal
+        database."""
         ids = defaultdict(itertools.count().__next__)
         flat, values, ends = array("i"), array("i"), array("q", [0])
         for row, (names, numbers) in enumerate(zip(rows, degrees, strict=True), 1):
@@ -189,6 +193,7 @@ class FuzzyDatabase:
                             frame["TS"].to_numpy() if "TS" in frame.columns else None, start)
 
     def save(self, path: str | os.PathLike, sep: str = "\t") -> None:
+        """Write a text file that :meth:`fromFile` reads."""
         shown = {}
         with open(path, "w", encoding="utf-8") as out:
             for row in range(len(self)):
@@ -273,6 +278,7 @@ class FuzzyDatabase:
 
     @classmethod
     def fromBinary(cls, path: str | os.PathLike) -> "FuzzyDatabase":
+        """Read a file of :meth:`saveBinary`."""
         with np.load(path, allow_pickle=False) as data:
             return cls(Kind(str(data["kind"])), tuple(data["names"].tolist()), data["indptr"], data["labels"],
                        data["degrees"], data["stamps"] if "stamps" in data else None, int(data["start"]))

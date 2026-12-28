@@ -7,10 +7,12 @@ from atfpm import FuzzyDatabase, Neighbours, mine, mineTopK, parameters
 
 
 def number(text: str) -> int | float:
+    """An int, or a float if the text has a decimal point or an exponent."""
     return float(text) if set(text) & set(".eE") else int(text)
 
 
 def main(arguments=None) -> int:
+    """Run the command line and return its exit status."""
     parser = argparse.ArgumentParser(prog="python -m atfpm", description="Mine patterns in a fuzzy database.")
     parser.add_argument("database")
     parser.add_argument("--sep", default="\t")

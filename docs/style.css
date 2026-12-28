@@ -1,4 +1,4 @@
-:root{color-scheme:light dark;--bg:light-dark(#fff,#04140d);--ink:light-dark(#0a1511,#eaf5ef);--soft:light-dark(#48564f,#a9bdb3);--line:light-dark(#d5ddd9,#234336);--main:light-dark(#00a86b,#007a4e);--link:light-dark(#00734a,#4fdba4);--pink:light-dark(#ffd6e0,#4a1f2c);--code:light-dark(#f3f6f4,#0b2218)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#04140d);--ink:light-dark(#0a1511,#eaf5ef);--soft:light-dark(#48564f,#a9bdb3);--line:light-dark(#d5ddd9,#234336);--main:light-dark(#00a86b,#007a4e);--link:light-dark(#00734a,#4fdba4);--pink:light-dark(#ffd6e0,#4a1f2c);--mark:light-dark(#c4003d,#ff8fab);--code:light-dark(#f3f6f4,#0b2218)}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:24px}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}

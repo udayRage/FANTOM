@@ -9,7 +9,7 @@ from pathlib import Path
 
 
 class ExecutionError(RuntimeError):
-    pass
+    """The worker process ended unexpectedly."""
 
 
 class Session:
@@ -49,6 +49,7 @@ class Session:
         return result
 
     def close(self):
+        """End the worker process and any run in it."""
         if self._process.poll() is None:
             try:
                 os.killpg(self._process.pid, signal.SIGKILL)      # the group that this object started, run included

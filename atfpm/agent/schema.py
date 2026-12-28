@@ -53,6 +53,7 @@ def taskProblems(family: str, parameters: dict, database: FuzzyDatabase | None =
 
 
 def defaultExecution(workers: int) -> Execution:
+    """The settings that are used without any experience."""
     return Execution(workers=workers)
 
 
@@ -64,6 +65,7 @@ def canonical(settings: Execution | dict) -> dict:
 
 
 def toExecution(settings: dict) -> Execution:
+    """The settings as an :class:`Execution`; None stands for a default."""
     return Execution(**{name: value for name, value in settings.items() if value is not None})
 
 

@@ -1,4 +1,4 @@
-"""ATFPM: Agentic Transfer-learning for Fuzzy Pattern Mining. This package holds its mining core."""
+"""ATFPM: Agentic-AI Transfer Learning based Fuzzy Pattern Mining. This package holds its mining core."""
 
 from atfpm.data.database import FuzzyDatabase, Kind
 from atfpm.data.neighbours import Neighbours
