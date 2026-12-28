@@ -8,8 +8,8 @@ import pytest
 
 import make_cases
 import reference
-from fathom import Execution, FuzzyDatabase, Neighbours, patterns
-from fathom.agent.validation import validate
+from fantom import Execution, FuzzyDatabase, Neighbours, patterns
+from fantom.agent.validation import validate
 
 CASES = [(path.stem, case) for path in sorted(Path(__file__).with_name("cases").glob("*.json"))
          for case in json.loads(path.read_text(encoding="utf-8"))]

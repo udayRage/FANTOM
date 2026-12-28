@@ -1,4 +1,4 @@
-"""Run PAMI's fuzzy miners and write their patterns as JSON, for comparison with FATHOM.
+"""Run PAMI's fuzzy miners and write their patterns as JSON, for comparison with FANTOM.
 
 PYTHONPATH=<PAMI repository> python benchmarks/pami_reference.py <folder>      (in PAMI's own environment)
 

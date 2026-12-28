@@ -1,4 +1,4 @@
-"""The definitions of the patterns, evaluated by enumeration with exact fractions. Shares no code with fathom."""
+"""The definitions of the patterns, evaluated by enumeration with exact fractions. Shares no code with fantom."""
 
 import itertools
 from fractions import Fraction

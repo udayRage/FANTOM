@@ -6,18 +6,18 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from fathom import Partition, mine
-from fathom.agent import FathomAgent, LocalProvider, ModelProvider, Policy, ProviderError
-from fathom.agent.agents import MonitoringAgent, RequirementAgent
-from fathom.agent.execution import Session
-from fathom.agent.experience import PACKAGED
-from fathom.agent.features import NAMES, features
-from fathom.agent.reporting import checkNumbers, explain
-from fathom.agent.schema import candidates, canonical, taskProblems, toExecution
-from fathom.agent.state import Ledger
-from fathom.agent.transfer import (AttributeProfile, PartitionTransfer, Similarity, expectedImprovement, pareto, reference,
+from fantom import Partition, mine
+from fantom.agent import FantomAgent, LocalProvider, ModelProvider, Policy, ProviderError
+from fantom.agent.agents import MonitoringAgent, RequirementAgent
+from fantom.agent.execution import Session
+from fantom.agent.experience import PACKAGED
+from fantom.agent.features import NAMES, features
+from fantom.agent.reporting import checkNumbers, explain
+from fantom.agent.schema import candidates, canonical, taskProblems, toExecution
+from fantom.agent.state import Ledger
+from fantom.agent.transfer import (AttributeProfile, PartitionTransfer, Similarity, expectedImprovement, pareto, reference,
                                    residual, searchThreshold)
-from fathom.data.synthetic import familyDatabase, randomDatabase
+from fantom.data.synthetic import familyDatabase, randomDatabase
 
 DATABASE = familyDatabase("groups", 800, 16, 1)
 
@@ -28,7 +28,7 @@ def agentFor(tmp_path, answer=True, model=None, **policy):
     def approve(question):
         asked.append(question)
         return answer(question) if callable(answer) else answer
-    return FathomAgent(model, Policy(maxWorkers=2, **policy), approve, tmp_path), asked
+    return FantomAgent(model, Policy(maxWorkers=2, **policy), approve, tmp_path), asked
 
 
 def expected(database, **parameters):
@@ -217,14 +217,14 @@ def test_model_reads_the_request_but_sees_no_rows(tmp_path):
 def test_remote_models_need_permission(tmp_path):
     assert LocalProvider("http://192.0.2.1:80").remote and not LocalProvider("http://127.0.0.1:1").remote
     with pytest.raises(PermissionError):
-        FathomAgent(LocalProvider("http://192.0.2.1:80"), folder=tmp_path)
+        FantomAgent(LocalProvider("http://192.0.2.1:80"), folder=tmp_path)
     with pytest.raises(ProviderError):
         LocalProvider("http://127.0.0.1:1").chat([{"role": "user", "content": "x"}])
 
 
 def test_claude_provider_sends_the_documented_request():
     from types import SimpleNamespace as N
-    from fathom.agent import AnthropicProvider
+    from fantom.agent import AnthropicProvider
     sent = {}
 
     def create(**request):

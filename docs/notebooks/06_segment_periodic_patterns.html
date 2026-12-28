@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-<title>Fuzzy periodic patterns in multiple time series (F3P-Miner) | FATHOM</title>
+<title>Fuzzy periodic patterns in multiple time series (F3P-Miner) | FANTOM</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;700;800&amp;display=swap">
 <link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="code.css"></head><body>
-<nav><a href="../index.html">FATHOM</a><a href="../index.html#notebooks">All notebooks</a><a href="https://github.com/udayRage/FANTOM/blob/core/notebooks/06_segment_periodic_patterns.ipynb">Notebook file</a></nav>
+<nav><a href="../index.html">FANTOM</a><a href="../index.html#notebooks">All notebooks</a><a href="https://github.com/veenaRage/FANTOM/blob/main/notebooks/06_segment_periodic_patterns.ipynb">Notebook file</a></nav>
 <main class="book">
 <div class="cell border-box-sizing text_cell rendered" id="cell-id=cell-0"><div class="prompt input_prompt">
 </div><div class="inner_cell">
@@ -24,10 +24,10 @@ in the 19th hour of the day</em>. One series can thus occur at several positions
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">fathom</span><span class="w"> </span><span class="kn">import</span> <span class="n">FuzzyDatabase</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">fathom.data.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">load</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">fathom.patterns</span><span class="w"> </span><span class="kn">import</span> <span class="n">segmentPeriodic</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">fathom.visualise</span><span class="w"> </span><span class="kn">import</span> <span class="n">plotPatterns</span><span class="p">,</span> <span class="n">plotSweep</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fantom</span><span class="w"> </span><span class="kn">import</span> <span class="n">FuzzyDatabase</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fantom.data.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">load</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fantom.patterns</span><span class="w"> </span><span class="kn">import</span> <span class="n">segmentPeriodic</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fantom.visualise</span><span class="w"> </span><span class="kn">import</span> <span class="n">plotPatterns</span><span class="p">,</span> <span class="n">plotSweep</span>
 
 <span class="k">def</span><span class="w"> </span><span class="nf">short</span><span class="p">(</span><span class="n">label</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""(19,Point(130.7140311 32.8044066)).Medium -&gt; Medium at 130.71 32.80, hour 19"""</span>

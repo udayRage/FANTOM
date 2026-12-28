@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-<title>Fuzzy georeferenced frequent patterns (FFSP-Miner) | FATHOM</title>
+<title>Fuzzy georeferenced frequent patterns (FFSP-Miner) | FANTOM</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;700;800&amp;display=swap">
 <link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="code.css"></head><body>
-<nav><a href="../index.html">FATHOM</a><a href="../index.html#notebooks">All notebooks</a><a href="https://github.com/udayRage/FANTOM/blob/core/notebooks/07_georeferenced_patterns.ipynb">Notebook file</a></nav>
+<nav><a href="../index.html">FANTOM</a><a href="../index.html#notebooks">All notebooks</a><a href="https://github.com/veenaRage/FANTOM/blob/main/notebooks/07_georeferenced_patterns.ipynb">Notebook file</a></nav>
 <main class="book">
 <div class="cell border-box-sizing text_cell rendered" id="cell-id=cell-0"><div class="prompt input_prompt">
 </div><div class="inner_cell">
@@ -22,10 +22,10 @@ coordinates in the names of the items.</p>
 <div class="input_area">
 <div class="highlight hl-ipython3"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">fathom</span><span class="w"> </span><span class="kn">import</span> <span class="n">FuzzyDatabase</span><span class="p">,</span> <span class="n">Neighbours</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">fathom.data.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">load</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">fathom.patterns</span><span class="w"> </span><span class="kn">import</span> <span class="n">frequent</span><span class="p">,</span> <span class="n">georeferenced</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">fathom.visualise</span><span class="w"> </span><span class="kn">import</span> <span class="n">plotMap</span><span class="p">,</span> <span class="n">plotPatterns</span><span class="p">,</span> <span class="n">plotSweep</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fantom</span><span class="w"> </span><span class="kn">import</span> <span class="n">FuzzyDatabase</span><span class="p">,</span> <span class="n">Neighbours</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fantom.data.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">load</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fantom.patterns</span><span class="w"> </span><span class="kn">import</span> <span class="n">frequent</span><span class="p">,</span> <span class="n">georeferenced</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fantom.visualise</span><span class="w"> </span><span class="kn">import</span> <span class="n">plotMap</span><span class="p">,</span> <span class="n">plotPatterns</span><span class="p">,</span> <span class="n">plotSweep</span>
 
 <span class="k">def</span><span class="w"> </span><span class="nf">short</span><span class="p">(</span><span class="n">label</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Point(130.7140311 32.8044066).Medium -&gt; Medium at 130.71 32.80"""</span>
@@ -216,7 +216,7 @@ coordinates in the names of the items.</p>
 <div class="cell border-box-sizing text_cell rendered" id="cell-id=cell-9"><div class="prompt input_prompt">
 </div><div class="inner_cell">
 <div class="text_cell_render border-box-sizing rendered_html">
-<p><code>fathom.visualise.patternMap(patterns)</code> draws an interactive map with plotly.</p>
+<p><code>fantom.visualise.patternMap(patterns)</code> draws an interactive map with plotly.</p>
 </div>
 </div>
 </div>

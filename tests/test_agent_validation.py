@@ -4,9 +4,9 @@ import random
 
 import pytest
 
-from fathom import Neighbours, mine, mineCoverage
-from fathom.agent.validation import certify, validate
-from fathom.data.synthetic import randomDatabase
+from fantom import Neighbours, mine, mineCoverage
+from fantom.agent.validation import certify, validate
+from fantom.data.synthetic import randomDatabase
 
 NEAR = Neighbours({f"i{a}": [f"i{b}" for b in range(6) if abs(a - b) in (1, 2)] for a in range(6)})
 CASES = [dict(minSup=2), dict(minSup=0.05), dict(minSup=1, minAllConf=0.2), dict(minSup=1, maxPer=25),

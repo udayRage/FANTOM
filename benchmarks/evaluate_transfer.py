@@ -20,14 +20,14 @@ from collections import defaultdict
 import numpy as np
 
 from build_experience import block, nearby
-from fathom import MiningStopped, mine
-from fathom.agent import features as meta
-from fathom.agent.agents import ConfigurationAgent
-from fathom.agent.experience import Experience
-from fathom.agent.schema import encode
-from fathom.agent.transfer import ExecutionTransfer, ThresholdTransfer, _balance, _forest, _predict, reference, \
+from fantom import MiningStopped, mine
+from fantom.agent import features as meta
+from fantom.agent.agents import ConfigurationAgent
+from fantom.agent.experience import Experience
+from fantom.agent.schema import encode
+from fantom.agent.transfer import ExecutionTransfer, ThresholdTransfer, _balance, _forest, _predict, reference, \
     searchThreshold
-from fathom.data.synthetic import FAMILIES, familyDatabase
+from fantom.data.synthetic import FAMILIES, familyDatabase
 
 
 def execution(runs, everything):

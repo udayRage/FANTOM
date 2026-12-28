@@ -1,6 +1,6 @@
-# FATHOM
+# FANTOM
 
-Fuzzy Agentic Transfer-learning Hub for Pattern Mining: agentic AI and transfer learning for pattern mining in fuzzy
+Fuzzy Agentic Network for Transfer-based Pattern Mining: agentic AI and transfer learning for pattern mining in fuzzy
 datasets.
 
 The mining core replaces the CPU programs for fuzzy data in [PAMI](https://github.com/UdayLab/PAMI) by one
@@ -9,24 +9,24 @@ and explain an experiment, and transfer to a new dataset what earlier ones have 
 experiment is in `prototype/`.
 
 ```python
-import fathom
+import fantom
 
-database = fathom.FuzzyDatabase.fromRows(
+database = fantom.FuzzyDatabase.fromRows(
     [["PM2.5.High", "NO2.High"], ["PM2.5.High", "NO2.Low"], ["PM2.5.High", "NO2.High"]],
     [[0.8, 0.6], [0.5, 1.0], [0.9, 0.7]], stamps=[1, 2, 4])          # or FuzzyDatabase.fromFile("database.txt")
-for parameter in fathom.parameters(database):                        # what this database needs and allows
+for parameter in fantom.parameters(database):                        # what this database needs and allows
     print(parameter.name, parameter.status, parameter.reason)
-patterns = fathom.mine(database, minSup=1, maxPer=3)
+patterns = fantom.mine(database, minSup=1, maxPer=3)
 print(patterns.top(3))
 ```
 
-In a terminal: `python -m fathom database.txt` describes the database and its parameters, and
-`python -m fathom database.txt --minSup 0.1 --maxPer 24` mines it.
+In a terminal: `python -m fantom database.txt` describes the database and its parameters, and
+`python -m fantom database.txt --minSup 0.1 --maxPer 24` mines it.
 
 If you know how many patterns you want, but no threshold, ask for the strongest ones. A large result can be condensed:
 
 ```python
-best = fathom.mineTopK(database, k=20, minLength=2, maxPer=3)        # exact, ties included
+best = fantom.mineTopK(database, k=20, minLength=2, maxPer=3)        # exact, ties included
 patterns.closed(), patterns.maximal()                                # without the patterns that others imply
 patterns.rules(minConf=0.6, minLift=1.2)                             # fuzzy association rules
 ```
@@ -50,34 +50,34 @@ a parameter study. Install with `pip install -e ".[notebooks]"` and start `jupyt
 | `10_fewer_and_better_patterns` | new: top-k, closed, maximal, rules | supermarket, rain |
 | `11_agents_and_transfer_learning` | the agents | PM2.5, simulated readings |
 
-The data come from the [dataset page](https://u-aizu.ac.jp/~udayrage/download.html). `fathom.data.datasets.load("pollution", rows=2160)`
-downloads only as much of a file as it needs and keeps it in `~/.cache/fathom/datasets`.
+The data come from the [dataset page](https://u-aizu.ac.jp/~udayrage/download.html). `fantom.data.datasets.load("pollution", rows=2160)`
+downloads only as much of a file as it needs and keeps it in `~/.cache/fantom/datasets`.
 
 ## Hierarchy
 
 | Package | Content |
 |---|---|
-| `fathom.data` | the fuzzy database (transactional, temporal, segmented), neighbourhoods (files or distances), profile, public and synthetic data |
-| `fathom.fuzzify` | membership functions, and conversion of tables and files of quantities |
-| `fathom.patterns` | the pattern families by question: `occurrence`, `time`, `space`, `cover` |
-| `fathom.engine` | the two searches (co-occurrence, coverage), top-k, exact arithmetic, results |
-| `fathom.agent` | the agents, transfer learning, validation, experience and command line |
-| `fathom.baselines`, `fathom.visualise` | methods for ablation studies; figures and maps |
+| `fantom.data` | the fuzzy database (transactional, temporal, segmented), neighbourhoods (files or distances), profile, public and synthetic data |
+| `fantom.fuzzify` | membership functions, and conversion of tables and files of quantities |
+| `fantom.patterns` | the pattern families by question: `occurrence`, `time`, `space`, `cover` |
+| `fantom.engine` | the two searches (co-occurrence, coverage), top-k, exact arithmetic, results |
+| `fantom.agent` | the agents, transfer learning, validation, experience and command line |
+| `fantom.baselines`, `fantom.visualise` | methods for ablation studies; figures and maps |
 
 ## Agents
 
 ```python
-from fathom.agent import FathomAgent
+from fantom.agent import FantomAgent
 
-agent = FathomAgent()                                       # asks in the terminal before the full run
+agent = FantomAgent()                                       # asks in the terminal before the full run
 result = agent.mine("database.txt", minSup=0.05, maxPer=100, maxRuntime=60, maxMemory=2000)
 result = agent.run("database.txt", "periodic patterns with maxPer 100, about 200 patterns")     # minSup is advised
 result = agent.run(table, units="µg/m³", request="frequent patterns")      # a table of numbers: also the fuzzy terms
 print(result.summary(), result.patterns())
 ```
 
-In a terminal: `python -m fathom.agent database.txt "periodic patterns with maxPer 100"`. Install with
-`pip install "fathom-miner[agent]"`; the agents need Linux.
+In a terminal: `python -m fantom.agent database.txt "periodic patterns with maxPer 100"`. Install with
+`pip install "fantom[agent]"`; the agents need Linux.
 
 The behaviour follows `PAMI.agent`: the plan is approved before the full run, runs take place in a separate process with
 limits of time and memory, a result is checked independently, and every number in the report cites an entry of a ledger.
@@ -155,7 +155,7 @@ from the data: the kind of database, the way in which two lists are joined, and 
 
 ## Where PAMI's programs went
 
-| PAMI | FATHOM |
+| PAMI | FANTOM |
 |---|---|
 | `MFFIMiner` | `mine(db, minSup)` |
 | `FFIMiner` | `mine(db, minSup, termsPerItem=1)` |
@@ -184,7 +184,7 @@ from the data: the kind of database, the way in which two lists are joined, and 
 ## Development
 
 `tests/cases/*.json` holds small databases with parameters and expected results for every algorithm. The results come from an
-independent enumeration (`tests/make_cases.py`), not from FATHOM. `FATHOM_NOTEBOOKS=1 python -m pytest tests/test_notebooks.py` also
+independent enumeration (`tests/make_cases.py`), not from FANTOM. `FANTOM_NOTEBOOKS=1 python -m pytest tests/test_notebooks.py` also
 runs the notebooks, which downloads data. `.github/workflows/tests.yml` runs the tests on Python 3.12 and 3.14.
 
 Python 3.12 or later. `python -m pytest` compares every combination of constraints with an enumeration of the

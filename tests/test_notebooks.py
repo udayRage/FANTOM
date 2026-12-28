@@ -1,4 +1,4 @@
-"""The notebooks are complete, valid and free of errors. ``FATHOM_NOTEBOOKS=1`` also runs them (this downloads data)."""
+"""The notebooks are complete, valid and free of errors. ``FANTOM_NOTEBOOKS=1`` also runs them (this downloads data)."""
 
 import os
 from pathlib import Path
@@ -33,7 +33,7 @@ def test_notebook(path):
     assert str(Path.home()) not in path.read_text(encoding="utf-8")                                 # no private path
 
 
-@pytest.mark.skipif(os.environ.get("FATHOM_NOTEBOOKS") != "1", reason="needs the network; set FATHOM_NOTEBOOKS=1")
+@pytest.mark.skipif(os.environ.get("FANTOM_NOTEBOOKS") != "1", reason="needs the network; set FANTOM_NOTEBOOKS=1")
 @pytest.mark.parametrize("path", NOTEBOOKS, ids=lambda path: path.stem)
 def test_notebook_runs(path):
     client = pytest.importorskip("nbclient").NotebookClient(nbformat.read(path, 4), timeout=300, kernel_name="python3")

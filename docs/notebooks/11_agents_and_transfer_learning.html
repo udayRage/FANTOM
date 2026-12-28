@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-<title>Agents and transfer learning | FATHOM</title>
+<title>Agents and transfer learning | FANTOM</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;700;800&amp;display=swap">
 <link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="code.css"></head><body>
-<nav><a href="../index.html">FATHOM</a><a href="../index.html#notebooks">All notebooks</a><a href="https://github.com/udayRage/FANTOM/blob/core/notebooks/11_agents_and_transfer_learning.ipynb">Notebook file</a></nav>
+<nav><a href="../index.html">FANTOM</a><a href="../index.html#notebooks">All notebooks</a><a href="https://github.com/veenaRage/FANTOM/blob/main/notebooks/11_agents_and_transfer_learning.ipynb">Notebook file</a></nav>
 <main class="book">
 <div class="cell border-box-sizing text_cell rendered" id="cell-id=cell-0"><div class="prompt input_prompt">
 </div><div class="inner_cell">
@@ -15,7 +15,7 @@
 <li>the membership functions of a similar attribute.</li>
 </ul>
 <p>What defines the result, that is, the thresholds and the membership functions, is proposed and has to be <strong>approved</strong>. This notebook uses no language model, and no data leave the computer.
-It needs <code>pip install "fathom-miner[agent]"</code> and Linux.</p>
+It needs <code>pip install "fantom[agent]"</code> and Linux.</p>
 </div>
 </div>
 </div>
@@ -28,8 +28,8 @@ It needs <code>pip install "fathom-miner[agent]"</code> and Linux.</p>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">fathom.agent</span><span class="w"> </span><span class="kn">import</span> <span class="n">FathomAgent</span><span class="p">,</span> <span class="n">Policy</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">fathom.data.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">load</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fantom.agent</span><span class="w"> </span><span class="kn">import</span> <span class="n">FantomAgent</span><span class="p">,</span> <span class="n">Policy</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fantom.data.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">load</span>
 
 <span class="k">def</span><span class="w"> </span><span class="nf">approve</span><span class="p">(</span><span class="n">question</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""In a terminal the agent asks. Here every request is shown and accepted, so that the notebook runs by itself."""</span>
@@ -37,7 +37,7 @@ It needs <code>pip install "fathom-miner[agent]"</code> and Linux.</p>
     <span class="k">return</span> <span class="kc">True</span>
 
 <span class="n">memory</span> <span class="o">=</span> <span class="n">tempfile</span><span class="o">.</span><span class="n">TemporaryDirectory</span><span class="p">()</span>                    <span class="c1"># use the default folder to keep the experience</span>
-<span class="n">agent</span> <span class="o">=</span> <span class="n">FathomAgent</span><span class="p">(</span><span class="n">policy</span><span class="o">=</span><span class="n">Policy</span><span class="p">(</span><span class="n">maxWorkers</span><span class="o">=</span><span class="mi">4</span><span class="p">),</span> <span class="n">approve</span><span class="o">=</span><span class="n">approve</span><span class="p">,</span> <span class="n">folder</span><span class="o">=</span><span class="n">memory</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
+<span class="n">agent</span> <span class="o">=</span> <span class="n">FantomAgent</span><span class="p">(</span><span class="n">policy</span><span class="o">=</span><span class="n">Policy</span><span class="p">(</span><span class="n">maxWorkers</span><span class="o">=</span><span class="mi">4</span><span class="p">),</span> <span class="n">approve</span><span class="o">=</span><span class="n">approve</span><span class="p">,</span> <span class="n">folder</span><span class="o">=</span><span class="n">memory</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
 </pre></div>
 </div>
 </div>

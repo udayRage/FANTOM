@@ -7,9 +7,9 @@ from fractions import Fraction
 import pytest
 from reference import coverage, itemsets, read
 
-import fathom
-from fathom.baselines import twoPhase
-from fathom.patterns import (correlated, frequent, georeferenced, georeferencedPeriodic, partiallyPeriodic, periodic,
+import fantom
+from fantom.baselines import twoPhase
+from fantom.patterns import (correlated, frequent, georeferenced, georeferencedPeriodic, partiallyPeriodic, periodic,
                              segmentPeriodic)
 
 
@@ -37,7 +37,7 @@ def load(text, tmp_path, name="db.txt"):
     if stamps:
         order = sorted(range(len(rows)), key=stamps.__getitem__)
         rows, stamps = [rows[i] for i in order], [stamps[i] for i in order]
-    return fathom.FuzzyDatabase.fromFile(path), rows, stamps
+    return fantom.FuzzyDatabase.fromFile(path), rows, stamps
 
 
 def same(found, expected):
@@ -60,12 +60,12 @@ def test_every_combination_of_constraints(names, tmp_path):
     exact = {k: Fraction(str(v)) if isinstance(v, float) else v for k, v in options.items()}
     ours = dict(options)
     if "near" in ours:
-        ours["neighbours"] = fathom.Neighbours(ours.pop("near"))
+        ours["neighbours"] = fantom.Neighbours(ours.pop("near"))
     for seed in range(3):
         db, rows, stamps = load(database(seed), tmp_path)
         for minSup in (1, 3, 0.1):
             least = minSup if isinstance(minSup, int) else Fraction(str(minSup)) * len(rows)
-            same(fathom.mine(db, minSup, **ours), itemsets(rows, stamps, least, **exact))
+            same(fantom.mine(db, minSup, **ours), itemsets(rows, stamps, least, **exact))
 
 
 @pytest.mark.parametrize("seed", range(5))
@@ -77,7 +77,7 @@ def test_sparse_databases_take_the_other_join_paths(seed, tmp_path):
                                                  rng.random() < .04 * int(k[1])} for r in rows)) if row)
     db, rows, stamps = load(text, tmp_path)
     for options in ({}, dict(maxPer=200), dict(maxIAT=10, minPS=1)):
-        same(fathom.mine(db, 1, **options), itemsets(rows, stamps, 1, **options))
+        same(fantom.mine(db, 1, **options), itemsets(rows, stamps, 1, **options))
 
 
 @pytest.mark.parametrize("seed", range(6))
@@ -85,20 +85,20 @@ def test_coverage(seed, tmp_path):
     text = database(seed, rows=20, items=3)
     db, rows = load(text, tmp_path)[0], read(text)[0]
     for thresholds in ((.1, .3, .5), (.05, .6, .3), (.2, .1, 1.0)):
-        same(fathom.mineCoverage(db, *thresholds), coverage(rows, *(Fraction(str(x)) for x in thresholds)))
+        same(fantom.mineCoverage(db, *thresholds), coverage(rows, *(Fraction(str(x)) for x in thresholds)))
 
 
 def test_a_support_equal_to_the_threshold_is_kept():
-    db = fathom.FuzzyDatabase.fromRows([["a.L"]] * 3, [[0.1], [0.2], [0.3]])
-    assert len(fathom.mine(db, 0.2)) == 1            # 0.1 + 0.2 + 0.3 = 0.2 * 3, not so in floating point
-    db = fathom.FuzzyDatabase.fromRows([["a.L"]] * 7 + [["b.L"]] * 93, [[1]] * 100)
-    assert len(fathom.mine(db, 0.07)) == 2           # 0.07 * 100 is 7.000000000000001 in floating point
+    db = fantom.FuzzyDatabase.fromRows([["a.L"]] * 3, [[0.1], [0.2], [0.3]])
+    assert len(fantom.mine(db, 0.2)) == 1            # 0.1 + 0.2 + 0.3 = 0.2 * 3, not so in floating point
+    db = fantom.FuzzyDatabase.fromRows([["a.L"]] * 7 + [["b.L"]] * 93, [[1]] * 100)
+    assert len(fantom.mine(db, 0.07)) == 2           # 0.07 * 100 is 7.000000000000001 in floating point
 
 
 @pytest.mark.parametrize("workers", [1, 2, 4])
 def test_threads_change_nothing(workers, tmp_path):
     db, _, _ = load(database(1, rows=200, items=8), tmp_path)
-    assert list(fathom.mine(db, 5, workers=workers)) == list(fathom.mine(db, 5, workers=1))
+    assert list(fantom.mine(db, 5, workers=workers)) == list(fantom.mine(db, 5, workers=1))
 
 
 def test_terms_per_item_keeps_the_strongest(tmp_path):
@@ -110,26 +110,26 @@ def test_terms_per_item_keeps_the_strongest(tmp_path):
     kept = {min(options)[1] for options in best.values()}
     assert all(len({v for v, _ in options}) == len(options) for options in best.values())      # no ties
     reduced = [{k: v for k, v in row.items() if k in kept} for row in rows]
-    same(fathom.mine(db, 2, termsPerItem=1), itemsets(reduced, stamps, 2))
+    same(fantom.mine(db, 2, termsPerItem=1), itemsets(reduced, stamps, 2))
 
 
 def test_segments(tmp_path):
     path = tmp_path / "s.txt"
     path.write_text("1\t1\t2:a.L\tb.H\ta.L:0.5\t1\t0.4\n1\t2:a.L\ta.L:0.7\t0.6\n2\t1:b.H\tb.H:0.3\t1\n")
-    found = segmentPeriodic(fathom.FuzzyDatabase.fromFile(path), 0.3)
+    found = segmentPeriodic(fantom.FuzzyDatabase.fromFile(path), 0.3)
     assert found["(1,a).L", "(2,a).L"] == {"support": 1.0}
     assert found["(1,b).H"] == {"support": 2.0}
 
 
 def test_family_functions_equal_the_general_search(tmp_path):
     db, _, _ = load(database(2), tmp_path)
-    near = fathom.Neighbours(NEAR)
+    near = fantom.Neighbours(NEAR)
     for found, options in ((frequent(db, 2), {}), (correlated(db, 2, .4), dict(minAllConf=.4)),
                            (periodic(db, 2, 30), dict(maxPer=30)),
                            (partiallyPeriodic(db, 2, 4, 3), dict(maxIAT=4, minPS=3)),
                            (georeferenced(db, near, 2), dict(neighbours=near)),
                            (georeferencedPeriodic(db, near, 2, 30), dict(neighbours=near, maxPer=30))):
-        assert list(found) == list(fathom.mine(db, 2, **options)) and len(found)
+        assert list(found) == list(fantom.mine(db, 2, **options)) and len(found)
     assert twoPhase(db, 2, 4, 3) == dict(partiallyPeriodic(db, 2, 4, 3))
     with pytest.raises(ValueError, match="segmented"):
         segmentPeriodic(db, 2)

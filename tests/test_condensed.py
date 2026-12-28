@@ -7,10 +7,10 @@ from email.message import Message
 import numpy as np
 import pytest
 
-from fathom import FuzzyDatabase, Kind, MiningStopped, Neighbours, Partition, mine, mineCoverage, mineTopK
-from fathom.__main__ import main
-from fathom.data import datasets
-from fathom.data.synthetic import randomDatabase
+from fantom import FuzzyDatabase, Kind, MiningStopped, Neighbours, Partition, mine, mineCoverage, mineTopK
+from fantom.__main__ import main
+from fantom.data import datasets
+from fantom.data.synthetic import randomDatabase
 
 SEEDS = range(8)
 
@@ -125,7 +125,7 @@ def test_neighbours_from_coordinates():
 
 @pytest.mark.parametrize("ranges", [True, False])
 def test_datasets_are_read_only_as_far_as_needed(tmp_path, monkeypatch, ranges):
-    monkeypatch.setenv("FATHOM_HOME", str(tmp_path))
+    monkeypatch.setenv("FANTOM_HOME", str(tmp_path))
     content = b"".join(b"%d\ta.Low\tb.High:0.5\t%s\n" % (i, b"0.25" * 1) for i in range(1, 9))
     asked = []
 
@@ -151,7 +151,7 @@ def test_datasets_are_read_only_as_far_as_needed(tmp_path, monkeypatch, ranges):
 
 
 def test_amounts_of_the_utility_layout(tmp_path, monkeypatch):
-    monkeypatch.setenv("FATHOM_HOME", str(tmp_path))
+    monkeypatch.setenv("FANTOM_HOME", str(tmp_path))
     (tmp_path / "datasets").mkdir()
     (tmp_path / "datasets" / "supermarket.txt").write_text("TEA POT\tCUP:30:20\t10\nCUP:12:12\n")
     data = datasets.load("supermarket", partition=Partition(("Low", "High"), (15,), (5,)))
@@ -168,12 +168,12 @@ def test_command_line_top_k(tmp_path, capsys):
 
 
 def test_the_agent_takes_a_distance(tmp_path):
-    from fathom.agent import FathomAgent, Policy
+    from fantom.agent import FantomAgent, Policy
     rng = np.random.default_rng(0)
     names = ["Point(139.7 35.6)", "Point(139.8 35.6)", "Point(135.5 34.7)"]
     rows = [[f"{n}.High" for n in names]] * 40
     data = FuzzyDatabase.fromRows(rows, rng.uniform(0.4, 1, (40, 3)).round(3).tolist())
-    agent = FathomAgent(policy=Policy(autonomy="full", maxWorkers=1), folder=tmp_path)
+    agent = FantomAgent(policy=Policy(autonomy="full", maxWorkers=1), folder=tmp_path)
     result = agent.run(data, parameters={"minSup": 0.1}, neighbours=20)
     assert result.state == "COMPLETED", result.reason
     assert result.specification["family"] == "georeferenced" and result.validation["certificate"] == "exact"
