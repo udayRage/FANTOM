@@ -6,6 +6,15 @@ Every push to `main` is released, and the last part of the version counts the co
 
 - Transfer learning between computers: `python -m atfpm.agent.server` pools the runs of its clients in an encrypted file, and
   `python -m atfpm.agent.client` connects to it. Uploads can be switched off while the updated model is still downloaded.
+- Four modes for a client: isolated, download-only, upload-only and bidirectional.
+- All algorithms record the same facts of a run: also hardware, peak memory, energy where measurable, limits, who chose each value, what
+  was recommended and accepted, the verdict of the check, and which optional features were on. Existing files are extended.
+- Results, reports and the command line tell which optional features were on and off.
+- The user can replace the recommended execution setting; the agents remember it. The settings for coverage patterns are learned, too.
+- The trained models are stored. `python -m atfpm.agent.train` renews them daily for one or many users.
+- `python -m atfpm.agent.collect` runs databases under many configurations and writes a table of features and results.
+- `python -m atfpm feedback` and the website open a feedback form on GitHub.
+- Pictures of the framework and of every algorithm, and animations of their use, in `docs/multimedia`.
 - Website and README: separate guides for working alone, clients, servers and developers.
 - Website: the membership functions show the six PM2.5 categories of the US EPA air quality index.
 - The name stands for Agentic Transfer Learning based Fuzzy Pattern Mining.

@@ -41,7 +41,7 @@ def taskProblems(family: str, parameters: dict, database: FuzzyDatabase | None =
     if family not in REQUIRED:
         return [], [f"unknown family {family!r}; choose one of {', '.join(REQUIRED)}"]
     missing = [name for name in REQUIRED[family] if parameters.get(name) is None]
-    allowed = REQUIRED[family] if family == "coverage" else COOCCURRENCE
+    allowed = (*REQUIRED[family], "maxLength") if family == "coverage" else COOCCURRENCE
     problems = [f"{name} is no parameter of {family} patterns" for name in parameters if name not in allowed]
     if database is not None:
         timed = [name for name in ("maxPer", "maxIAT", "minPS") if parameters.get(name) is not None or name in missing]

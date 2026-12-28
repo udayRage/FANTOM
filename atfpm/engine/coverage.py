@@ -6,6 +6,7 @@ import numpy as np
 
 from atfpm.data.database import FuzzyDatabase
 from atfpm.engine import kernels
+from atfpm.engine.execution import optionalFeatures
 from atfpm.engine.fixedPoint import UNIT, amount, ratio
 from atfpm.engine.patternSet import PatternSet
 from atfpm.engine.search import NO_STAMPS, SMALL, _positive, availableCpus, runInThreads
@@ -48,4 +49,5 @@ def mineCoverage(database: FuzzyDatabase, minRF: float, minCS: float, maxOR: flo
     else:
         parent, label, found = np.empty(0, np.int32), np.empty(0, np.int32), NO_STAMPS
     return PatternSet(tuple(database.names[x] for x in chosen), parent, label, {"coverage": found}, rows,
-                      time.perf_counter() - began, found >= mass)
+                      time.perf_counter() - began, found >= mass,
+                      optionalFeatures({"minRF": minRF, "maxLength": maxLength}, {"workers": workers}))

@@ -65,7 +65,8 @@ def test_a_record_holds_numbers_only_and_hides_the_checksums(tmp_path):
 @pytest.mark.parametrize("change", [
     {"rows": 1}, {"task": "../x"}, {"status": "strange"}, {"seconds": -1.0}, {"seconds": float("nan")}, {"patterns": True},
     {"execution": {}}, {"features": {}}, {"parameters": {"minSup": "text"}}, {"parameters": {"label": 1}}, {"family": "text"},
-    {"family": []}, {"version": "x" * 21}])
+    {"family": []}, {"version": "x" * 21}, {"optional": {"a": "text"}}, {"chosenBy": {"minSup": "Alice"}},
+    {"recommended": {"execution": {}}}, {"algorithm": "a b"}, {"accepted": 2}, {"validation": "good"}, {"limits": {"x": []}}])
 def test_the_server_rejects_other_content(tmp_path, change):
     pool, record = Pool(tmp_path / "server", KEY), anonymous(withRuns(tmp_path).experience.runs(packaged=False)[0], "salt")
     assert pool.add([record | change, None, 3, record, record]) == {"stored": 1, "known": 1, "rejected": 3}
@@ -197,6 +198,24 @@ def test_the_size_of_the_pool_and_of_the_model_is_limited(tmp_path):
     pool = Pool(tmp_path / "server", KEY, capacity=3, newest=2)
     assert pool.add(records) == {"stored": 3, "known": 0, "rejected": 0, "full": 2}
     assert len(unpack(pool.model()[0])) == 2
+
+
+def test_the_four_modes(tmp_path, start):
+    server, url = start()
+    client = Client(tmp_path / "a")
+    assert client.mode == "isolated"
+    with pytest.raises(ServerError):
+        client.setMode("upload-only")
+    client.connect(url)
+    assert client.mode == "bidirectional"
+    for mode, sends, receives in (("upload-only", 1, False), ("isolated", 0, False), ("download-only", 0, True),
+                                  ("bidirectional", 1, True)):
+        (tmp_path / "a" / MODEL).unlink(missing_ok=True)
+        Client(tmp_path / "a").setMode(mode)
+        assert Client(tmp_path / "a").mode == mode
+        before = server.pool.size()
+        withRuns(tmp_path / "a", 0)
+        assert (server.pool.size() - before, (tmp_path / "a" / MODEL).exists()) == (sends, receives), mode
 
 
 def test_connect_checks_the_address(tmp_path):

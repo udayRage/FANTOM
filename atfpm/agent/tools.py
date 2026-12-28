@@ -29,10 +29,13 @@ def validateMiningResults(database: FuzzyDatabase, family: str, parameters: dict
 
 
 def updateLearningRepository(agent, database: FuzzyDatabase, family: str, parameters: dict, execution: dict, run: dict,
-                             neighbours=None) -> None:
-    """Add a measured run to the experience."""
+                             neighbours=None, algorithm: str = "atfpm",
+                             optional: dict | None = None) -> None:
+    """Add a measured run to the experience. With the name of another ``algorithm`` it is kept for comparisons, but the models
+    do not learn from it, since its settings mean something else. ``optional`` tells which of its options were on."""
     agent.learning.record(taskId(database, family, parameters, neighbours), agent._source(database), family, parameters,
-                          meta.features(database, family, parameters, neighbours), execution, run)
+                          meta.features(database, family, parameters, neighbours), execution, run,
+                          algorithm=algorithm, optional=optional)
     agent.configuration.refresh()
 
 

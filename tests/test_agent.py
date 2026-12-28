@@ -63,7 +63,7 @@ def test_nothing_runs_without_approval(tmp_path):
     manual, asked = agentFor(tmp_path, answer=False, autonomy="manual")
     result = manual.mine(DATABASE)
     assert result.state == "CANCELLED" and [q["kind"] for q in asked] == ["trials"]
-    assert not manual.experience.runs(packaged=False)
+    assert {run["status"] for run in manual.experience.runs(packaged=False)} <= {"declined"}
 
 
 def test_missing_minSup_is_advised_and_other_thresholds_are_asked_for(tmp_path):

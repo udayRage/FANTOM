@@ -1,5 +1,6 @@
 """The orchestrator: it calls the agents in a fixed order, asks for approval, and records every step."""
 
+import getpass
 import math
 import os
 import sys
@@ -16,11 +17,12 @@ from atfpm.agent.agents import (ConfigurationAgent, DatasetAgent, LearningAgent,
                                  RequirementAgent, Specification, taskId)
 from atfpm.agent.execution import ExecutionError, Session
 from atfpm.agent.experience import Experience, home
-from atfpm.agent.schema import canonical, taskProblems
+from atfpm.agent.schema import canonical, taskProblems, toExecution
 from atfpm.agent.state import Memory
 from atfpm.agent.transfer import AttributeProfile, PartitionTransfer, reference, searchThreshold
 from atfpm.data.database import FuzzyDatabase
 from atfpm.data.neighbours import Neighbours
+from atfpm.engine.execution import describeOptional, optionalFeatures
 from atfpm.fuzzify import Partition, fuzzifyTable
 
 AUTONOMY = ("manual", "semi", "full")
@@ -70,11 +72,24 @@ class Policy:
             raise ValueError(f"targetPatterns={self.targetPatterns} must be (low, high) with 1 <= low <= high")
 
 
+def currentUser() -> str:
+    """``$ATFPM_USER``, or the login name."""
+    try:
+        return os.environ.get("ATFPM_USER") or getpass.getuser()
+    except (OSError, KeyError):                      # e.g. in a container without users
+        return "unknown"
+
+
 def terminalApproval(question: dict) -> bool:
     """Ask in the terminal; if nobody can answer, the answer is no."""
     if not sys.stdin or not sys.stdin.isatty():
         return False
     print("\n" + question["summary"])
+    if question["kind"] == "run":
+        answer = input("Approve? [y/N, or another number of threads] ").strip().lower()
+        if answer.isdecimal() and int(answer):
+            return {"execution": {"workers": int(answer)}}
+        return answer in ("y", "yes")
     return input("Approve? [y/N] ").strip().lower() in ("y", "yes")
 
 
@@ -93,6 +108,7 @@ class Result:
     recommendation: dict | None = None               # the execution setting, its origin and the reason
     run: dict | None = None
     validation: dict | None = None
+    optional: dict = field(default_factory=dict)     # which optional features were on
     explanation: str = ""
     explanationNote: str = ""
     report: Path | None = None
@@ -111,6 +127,8 @@ class Result:
             lines.append(f"minSup was advised after {len(self.advice['trail'])} trial runs; the start was {self.advice['reason']}")
         if self.recommendation:
             lines.append(f"Execution ({self.recommendation['origin']}): {self.recommendation['reason']}")
+        if self.optional:
+            lines.append(f"Optional features {describeOptional(self.optional)}")
         if self.run and self.run["status"] == "ok":
             lines.append(f"Patterns: {self.run['patterns']} in {self.run['seconds']:.3f} s, peak memory "
                          f"{self.run['peakMemoryMB']} MB")
@@ -133,10 +151,12 @@ class AtfpmAgent:
     policy : what may happen without approval.
     approve : ``approve({"kind", "summary", "details"})`` returns True or False; for membership functions
         (kind ``partition``) it may also return a corrected :class:`Partition`. By default the terminal is asked.
+        For the run (kind ``run``) it may also return ``{"execution": {"workers": 4}}`` to replace settings.
+    user : the name that is stored with the runs, only on this computer; by default ``$ATFPM_USER`` or the login name.
     folder : where the experiments, the experience and the knowledge are kept; by default ``~/.cache/atfpm``.
     """
 
-    def __init__(self, model=None, policy: Policy | None = None, approve: Callable | None = None, folder=None):
+    def __init__(self, model=None, policy: Policy | None = None, approve: Callable | None = None, folder=None, user: str | None = None):
         root = Path(folder) if folder else home()
         self.model, self.policy, self.approve = model, policy or Policy(), approve or terminalApproval
         self.memory = Memory(root / "experiments")
@@ -150,7 +170,7 @@ class AtfpmAgent:
         self.configuration = ConfigurationAgent(self.experience)
         self.optimization = OptimizationAgent(self.configuration)
         self.monitoring = MonitoringAgent()
-        self.learning = LearningAgent(self.experience, self.knowledge)
+        self.learning = LearningAgent(self.experience, self.knowledge, user or currentUser())
 
     # -- the interface -------------------------------------------------------------------------------------------------
     def mine(self, database, minSup=None, family: str | None = None, **more) -> Result:
@@ -210,7 +230,11 @@ class AtfpmAgent:
     def _share(self):
         """Exchange runs with the server, if there is one; see :mod:`atfpm.agent.client`."""
         from atfpm.agent.client import Client        # here, so that the client can also run as a program
-        if Client(self.experience.path.parent, timeout=10).afterExperiment():
+        try:
+            client = Client(self.experience.path.parent, timeout=10)
+        except (OSError, ValueError):                # e.g. the settings belong to another user of a common folder
+            return
+        if client.afterExperiment():
             self.configuration.refresh()
 
     # -- the steps -------------------------------------------------------------------------------------------------------
@@ -346,11 +370,27 @@ class AtfpmAgent:
                            + (f"; expected runtime about {plan['predictedSeconds']:.2g} s" if plan["predictedSeconds"] else "")
                            + f"; limits: {limits['timeout']} s, {limits['memoryMB']} MB.")
                 experiment.move("AWAITING_APPROVAL")
-                if not self._gate(experiment, "run", summary, {"parameters": parameters, "plan": plan}):
+                summary += "\nOptional features " + describeOptional(self._optional(spec, parameters, plan["execution"])) + "."
+                answer = self._gate(experiment, "run", summary, {"parameters": parameters, "plan": plan})
+                facts = {"limits": limits, "accepted": None if self.policy.autonomy == "full" else answer is True,
+                         "chosenBy": dict.fromkeys(parameters, "user") | ({"minSup": "agent"} if advise else {}) | {
+                             "execution": "agent"},
+                         "recommended": {"parameters": {"minSup": parameters["minSup"]} if advise else {},
+                                         "execution": plan["execution"], "origin": plan["origin"]}}
+                if isinstance(answer, dict):
+                    plan = result.recommendation = self._replace(plan, answer["execution"])
+                    if plan["origin"] == "user":
+                        facts["chosenBy"]["execution"] = "user"
+                    else:                            # the answer agrees with the plan
+                        facts["accepted"] = True
+                    entries["plan"] = log("user", "replace", {"plan": entries["plan"]}, plan)
+                elif not answer:
+                    self.learning.record(task, self._source(database), spec.family, parameters, found, plan["execution"],
+                                         {"status": "declined"}, **facts)
                     raise _Stop("CANCELLED", "the plan was not approved")
                 experiment.move("EXECUTING")
                 self._execute(experiment, session, path, neighbours, spec, parameters, plan, limits, task,
-                              self._source(database), found, result, entries)
+                              self._source(database), found, result, entries, facts)
         self._check(experiment, result, database, spec, parameters, neighbours, description, entries)
 
     def _advise(self, experiment, session, database, spec, neighbours, limits) -> dict:
@@ -369,7 +409,8 @@ class AtfpmAgent:
                 raise RuntimeError(run["message"])
             self.learning.record(taskId(database, spec.family, parameters, neighbours), self._source(database),
                                  spec.family, parameters, meta.features(database, spec.family, parameters, neighbours),
-                                 reference(), run)
+                                 reference(), run, limits=limits,
+                                 chosenBy=dict.fromkeys(parameters, "user") | {"minSup": "experiment", "execution": "experiment"})
             return run["patterns"] if run["status"] == "ok" else None
 
         support = np.bincount(database.labels, database.degrees, len(database.names)) / 10**9
@@ -385,12 +426,15 @@ class AtfpmAgent:
         return "user-" + taskId(database, "", {})
 
     def _plan(self, experiment, folder, database, spec, parameters, neighbours, found, task, workers, limits) -> dict:
-        if spec.family == "coverage":
-            return {"execution": canonical(reference() | {"workers": workers, "chunksPerWorker": 32}), "origin": "default",
-                    "reason": "the experience does not cover coverage patterns", "trials": [], "predictedSeconds": None}
-        if best := self.configuration.remembered(task, workers):
+        declined = self.configuration.declined(self._source(database), self.learning.user)
+        if best := self.configuration.remembered(task, workers, declined):
             return {"execution": best["execution"], "origin": "memory", "trials": [], "predictedSeconds": best["seconds"],
                     "reason": "the fastest setting of earlier runs of this very task"}
+        if spec.family == "coverage" and not self.configuration.execution.knows(found):
+            choice = next((x for x in reversed([reference(), *(canonical(reference() | {"workers": n, "chunksPerWorker": 32})
+                                                              for n in range(2, workers + 1))]) if x not in declined), reference())
+            return {"execution": choice, "origin": "default", "trials": [], "predictedSeconds": None,
+                    "reason": "there are too few runs with coverage patterns to learn from; all free threads are used"}
         part, scaled = meta.sampleRows(database, parameters, self.policy.trialRows)
         sessions = []
 
@@ -403,20 +447,21 @@ class AtfpmAgent:
             experiment.ledger.record("execution", "trial", {"execution": setting, "rows": len(part)}, run)
             if run["status"] != "error":
                 self.learning.record(taskId(part, spec.family, scaled, neighbours), self._source(database),
-                                     spec.family, scaled, meta.features(part, spec.family, scaled, neighbours), setting, run)
+                                     spec.family, scaled, meta.features(part, spec.family, scaled, neighbours), setting, run,
+                                     limits=limits, chosenBy=dict.fromkeys(scaled, "user") | {"execution": "experiment"})
             return run if run["status"] == "ok" else None
 
         allowed = self.policy.autonomy != "manual" or self._gate(
             experiment, "trials", f"Trial runs on {len(part)} rows to choose the execution setting.", {})
         try:
             return self.optimization.choose(found, spec.objective, workers, trial if allowed else None,
-                                            self.policy.maxTrials // 2)
+                                            self.policy.maxTrials // 2, family=spec.family, without=declined)
         finally:
             for session in sessions:
                 session.close()
 
     def _execute(self, experiment, session, path, neighbours, spec, parameters, plan, limits, task, source, found, result,
-                 entries):
+                 entries, facts):
         execution, own = plan["execution"], None
         try:
             for attempt in range(1, 4):
@@ -430,19 +475,35 @@ class AtfpmAgent:
                     own = Session(path, neighbours)
                 entries["run"] = experiment.ledger.record("execution", "run", {
                     "family": spec.family, "parameters": parameters, "execution": execution, **limits}, run)
-                self.learning.record(task, source, spec.family, parameters, found, execution, run)
+                entries["_number"] = self.learning.record(task, source, spec.family, parameters, found, execution, run, **facts)
                 verdict = self.monitoring.judge(run, execution, attempt)
                 experiment.ledger.record("monitoring", "judge", {"run": entries["run"]}, verdict)
                 if verdict["action"] != "retry":
                     break
                 execution = verdict["execution"]
+                facts = facts | {"chosenBy": facts["chosenBy"] | {"execution": "agent"}}
         finally:
             if own:
                 own.close()
         self.configuration.refresh()
-        result.run = run
+        result.run, result.optional = run, self._optional(spec, parameters, execution)
         if run["status"] != "ok":
             raise _Stop("FAILED", f"{run['message']}; {verdict['why']}")
+
+    @staticmethod
+    def _optional(spec, parameters, execution) -> dict[str, bool]:
+        return optionalFeatures(parameters | ({"neighbours": True} if spec.family.startswith("georef") else {}), execution)
+
+    @staticmethod
+    def _replace(plan, wanted) -> dict:
+        """The plan with the settings that the user wants instead."""
+        if unknown := wanted.keys() - plan["execution"].keys():
+            raise ValueError(f"unknown execution settings: {', '.join(sorted(unknown))}")
+        defaults = reference() | {"chunksPerWorker": 32}
+        full = {name: defaults[name] if value is None else value for name, value in (plan["execution"] | wanted).items()}
+        execution = canonical(toExecution(full))
+        return plan if execution == plan["execution"] else plan | {
+            "execution": execution, "origin": "user", "reason": "chosen by the user", "predictedSeconds": None}
 
     def _check(self, experiment, result, database, spec, parameters, neighbours, description, entries):
         rows, patterns = len(database), result.patterns()
@@ -452,6 +513,9 @@ class AtfpmAgent:
             experiment.move("VALIDATING")
             result.validation = validation.validate(database, spec.family, parameters, patterns, neighbours,
                                                     self.policy.validateSeconds)
+            if entries.get("_number"):
+                self.experience.judge(entries["_number"], result.validation["status"])
+                self.configuration.refresh()
             entries["validation"] = experiment.ledger.record("validation", "validate", None, result.validation)
         measure = "coverage" if spec.family == "coverage" else "support"
         size = min(2, max(map(len, patterns), default=1))
@@ -465,17 +529,21 @@ class AtfpmAgent:
 
     # -- learning mode -----------------------------------------------------------------------------------------------------
     def learn(self, database, parameters: dict, family: str = "frequent", *, neighbours=None, runs: int = 12,
-              seed: int = 0, sep: str = "\t") -> dict:
+              seed: int = 0, sep: str = "\t", settings: list[dict] | None = None) -> dict:
         """The learning mode: run a task with the default and with ``runs`` random settings to enlarge the experience.
 
-        Every setting must give the same patterns; a difference is an error of the engine and raises."""
+        ``settings`` replaces the random ones. Every setting must give the same patterns; a difference is an error
+        of the engine and raises."""
         import random
         database = database if isinstance(database, FuzzyDatabase) else FuzzyDatabase.fromFile(database, sep)
         missing, problems = taskProblems(family, parameters | ({} if neighbours is None else {"neighbours": True}), database)
         if missing or problems:
             raise ValueError("; ".join([*problems, *(f"{name} is missing" for name in missing)]))
-        options = self.configuration.settings(self.policy.maxWorkers or meta.freeCpus())
+        options = self.configuration.settings(self.policy.maxWorkers or meta.freeCpus(), family)
+        if settings is not None:
+            options, runs = [x for x in map(canonical, settings) if x != reference()], len(settings)
         chosen = [reference(), *random.Random(seed).sample(options, min(runs, len(options)))]
+        limits = {"timeout": self.policy.maxSeconds, "memoryMB": self.policy.maxMemoryMB, "maxPatterns": self.policy.maxPatterns}
         task, found = taskId(database, family, parameters, neighbours), meta.features(database, family, parameters, neighbours)
         results = []
         with tempfile.TemporaryDirectory(prefix="atfpm-") as folder:
@@ -485,7 +553,8 @@ class AtfpmAgent:
                 for setting in chosen:
                     run = session.run(family, parameters, setting, self.policy.maxSeconds, self.policy.maxMemoryMB,
                                       maxPatterns=self.policy.maxPatterns)
-                    self.learning.record(task, self._source(database), family, parameters, found, setting, run)
+                    self.learning.record(task, self._source(database), family, parameters, found, setting, run,
+                                         limits=limits, chosenBy=dict.fromkeys(parameters, "user") | {"execution": "experiment"})
                     results.append((setting, run))
         if len({run["digest"] for _, run in results if run["status"] == "ok"}) > 1:
             raise RuntimeError("two execution settings gave different patterns")

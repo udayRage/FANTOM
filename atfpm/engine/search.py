@@ -7,6 +7,7 @@ anti-monotone: if a pattern violates it, so does every superset, and the branch 
 import math
 import os
 import time
+from dataclasses import asdict
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 
@@ -15,7 +16,7 @@ import numpy as np
 from atfpm.data.database import FuzzyDatabase, Kind
 from atfpm.data.neighbours import Neighbours
 from atfpm.engine import kernels
-from atfpm.engine.execution import JOINS, Execution
+from atfpm.engine.execution import JOINS, Execution, optionalFeatures
 from atfpm.engine.fixedPoint import UNIT, amount, duration, ratio
 from atfpm.engine.patternSet import PatternSet
 
@@ -183,5 +184,8 @@ def mine(database: FuzzyDatabase, minSup: int | float, *, minAllConf: float | No
         measures["periodicity"] = periods
     if maxIAT is not None:
         measures["periodicSupport"] = periodics
+    optional = optionalFeatures({"minAllConf": minAllConf, "maxPer": maxPer, "maxIAT": maxIAT, "neighbours": neighbours,
+                                 "termsPerItem": termsPerItem, "maxLength": maxLength},
+                                asdict(execution) | {"workers": workers})
     return PatternSet(tuple(database.names[x] for x in chosen), parent, label, measures, rows,
-                      time.perf_counter() - began)
+                      time.perf_counter() - began, optional=optional)

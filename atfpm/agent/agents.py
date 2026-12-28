@@ -16,12 +16,13 @@ from atfpm.agent import features as meta
 from atfpm.agent.experience import Experience
 from atfpm.agent.schema import COOCCURRENCE, DESCRIPTIONS, REQUIRED, WHOLE, candidates, canonical
 from atfpm.agent.transfer import (AttributeProfile, ExecutionTransfer, PartitionTransfer, ThresholdTransfer,
-                                   expectedImprovement, pareto, reference, vector)
+                                   expectedImprovement, pareto, reference, usable, vector)
 from atfpm.data.database import FuzzyDatabase
 from atfpm.data.profile import profile
 from atfpm.engine.fixedPoint import UNIT
 from atfpm.fuzzify.partition import Partition
 
+MODELS = 1                                           # changes whenever the models learn in another way
 SMALL_GAIN = 0.05                                    # a setting must promise 5% to replace the reference
 
 
@@ -200,22 +201,53 @@ class ConfigurationAgent:
         self.runs = self.experience.runs()
         self._thresholds = self._execution = None
 
+    def _model(self, kind, name: str, force: bool = False):
+        """The stored model if it was trained from exactly these runs; else a new one, which is stored."""
+        path = self.experience.path.with_name(name)
+        used = [[run["task"], run["source"], run["status"], run["patterns"], run["seconds"], run["searchMemoryMB"],
+                 run["execution"], run["features"]] for run in self.runs if usable(run)]
+        fingerprint = hashlib.sha256(json.dumps([MODELS, used], sort_keys=True).encode()).hexdigest()
+        if not force and (model := kind.load(path, fingerprint)):
+            return model
+        model = kind(self.runs)
+        try:
+            model.save(path, fingerprint)
+        except OSError:                              # e.g. a full disk, or a folder that others own
+            pass
+        return model
+
+    def train(self) -> None:
+        """Read the experience, train both models now, and store them."""
+        self.refresh()
+        self._thresholds = self._model(ThresholdTransfer, "thresholds.npz", True)
+        self._execution = self._model(ExecutionTransfer, "execution.npz", True)
+
+    def declined(self, source: str, user: str | None) -> list[dict]:
+        """The execution settings that this user replaced by others on this database."""
+        return [run["recommended"]["execution"] for run in self.runs
+                if run["source"] == source and run["user"] == user and run["accepted"] is False
+                and run["status"] != "declined" and run["recommended"]]
+
     @property
     def thresholds(self) -> ThresholdTransfer:
         """The model of the number of patterns."""
-        self._thresholds = self._thresholds or ThresholdTransfer(self.runs)
+        self._thresholds = self._thresholds or self._model(ThresholdTransfer, "thresholds.npz")
         return self._thresholds
 
     @property
     def execution(self) -> ExecutionTransfer:
         """The model of the runtime and memory."""
-        self._execution = self._execution or ExecutionTransfer(self.runs)
+        self._execution = self._execution or self._model(ExecutionTransfer, "execution.npz")
         return self._execution
 
-    def settings(self, maxWorkers: int) -> list[dict]:
+    def settings(self, maxWorkers: int, family: str = "frequent") -> list[dict]:
         """The settings that may be chosen: no more threads than allowed, nor than the experience covers."""
-        known = max([run["execution"]["workers"] for run in self.runs], default=1)
-        return candidates(max(1, min(maxWorkers, known)))
+        known = max([run["execution"]["workers"] for run in self.runs if usable(run)], default=1)
+        found = candidates(max(1, min(maxWorkers, known)))
+        if family == "coverage":                     # its search has no other settings than the threads
+            plain = reference()
+            found = [x for x in found if x == canonical(plain | {"workers": x["workers"], "chunksPerWorker": 32})]
+        return found
 
     def curve(self, database: FuzzyDatabase, family: str, parameters: dict, neighbours=None):
         """(grid of thresholds, predicted log10 numbers of patterns, reason); the curve is None if nothing is similar."""
@@ -236,13 +268,13 @@ class ConfigurationAgent:
         curve, _ = self.thresholds.curve(tasks)
         return grid, curve, f"transferred from {len({r['task'] for r in self.runs})} earlier tasks (novelty {novelty:.1f})"
 
-    def remembered(self, task: str, maxWorkers: int) -> dict | None:
+    def remembered(self, task: str, maxWorkers: int, without=()) -> dict | None:
         """The fastest setting of this very task, if it was run with several settings before."""
-        runs = [r for r in self.runs if r["task"] == task and r["status"] == "ok"
+        runs = [r for r in self.runs if r["task"] == task and r["status"] == "ok" and usable(r)
                 and r["execution"]["workers"] <= maxWorkers]
         if len({json.dumps(r["execution"], sort_keys=True) for r in runs}) < 4:
             return None
-        return min(runs, key=lambda r: r["seconds"])
+        return min((r for r in runs if r["execution"] not in without), key=lambda r: r["seconds"], default=None)
 
 
 # -- 4. the Optimization agent: adaptation to the target ----------------------------------------------------------------------
@@ -257,14 +289,14 @@ class OptimizationAgent:
         return {"runtime": seconds, "memory": memory}.get(objective, (seconds + memory) / 2)
 
     def choose(self, found: dict, objective: str, maxWorkers: int, trial=None, trials: int = 6,
-               maxMemory: float | None = None) -> dict:
+               maxMemory: float | None = None, family: str = "frequent", without=()) -> dict:
         """``trial(setting)`` runs a sample and returns its measurements, or None if it did not end in time."""
         transfer = self.configuration.execution
         safe = dict(reference())
         if not transfer.knows(found):
             return {"execution": safe, "origin": "default", "reason": "the experience has no similar task, so that the "
                     "default settings with one thread are used", "trials": [], "predictedSeconds": None}
-        options = self.configuration.settings(maxWorkers)
+        options = [x for x in self.configuration.settings(maxWorkers, family) if x not in without] or [safe]
         seconds, spread = transfer.predict(found, options)
         memory, _ = transfer.predict(found, options, "searchMemoryMB")
         base = transfer.referenceSeconds(found)
@@ -328,12 +360,12 @@ class MonitoringAgent:
 class LearningAgent:
     """Writes every run into the experience, and approved partitions into the knowledge."""
 
-    def __init__(self, experience: Experience, knowledge: PartitionTransfer):
-        self.experience, self.knowledge = experience, knowledge
+    def __init__(self, experience: Experience, knowledge: PartitionTransfer, user: str | None = None):
+        self.experience, self.knowledge, self.user = experience, knowledge, user
 
-    def record(self, task, source, family, parameters, found, execution, result) -> None:
-        """Store a run, unless it says nothing about the setting."""
+    def record(self, task, source, family, parameters, found, execution, result, **more) -> int | None:
+        """Store a run and return its number, unless it says nothing about the setting."""
         if "process ended without a result" in (result.get("message") or ""):
-            return                                   # says nothing about the setting
-        self.experience.add(task, source, family, parameters, found, execution, result)
+            return None                              # says nothing about the setting
+        return self.experience.add(task, source, family, parameters, found, execution, result, **{"user": self.user} | more)
 

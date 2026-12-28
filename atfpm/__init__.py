@@ -8,7 +8,8 @@ from atfpm.engine.execution import Execution
 from atfpm.engine.patternSet import Pattern, PatternSet
 from atfpm.engine.topK import mineTopK
 from atfpm.engine.search import MiningStopped, mine
+from atfpm.feedback import feedback
 from atfpm.fuzzify import Partition, fuzzifyFile, fuzzifyTable
 
 __all__ = ["Execution", "FuzzyDatabase", "Kind", "MiningStopped", "Neighbours", "Partition", "Pattern", "PatternSet",
-           "fuzzifyFile", "fuzzifyTable", "mine", "mineCoverage", "mineTopK", "parameters", "profile"]
+           "feedback", "fuzzifyFile", "fuzzifyTable", "mine", "mineCoverage", "mineTopK", "parameters", "profile"]

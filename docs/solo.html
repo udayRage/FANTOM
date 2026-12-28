@@ -4,8 +4,8 @@
 <meta name="description" content="Install ATFPM and use its agents on one computer, without a server.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;700;800&amp;display=swap">
 <link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"></head><body>
-<nav><a href="index.html">ATFPM</a><a href="solo.html" aria-current="page">Solo</a><a href="client.html">Client</a><a href="server.html">Server</a><a href="developer.html">Developer</a><a href="index.html#notebooks">Notebooks</a><a href="https://github.com/veenaRage/atfpm">GitHub</a></nav>
-<main class="guide"><aside aria-label="On this page"><a href="#install">Install</a><a href="#mine">Mine a database</a><a href="#learned">Where the knowledge is kept</a><a href="#alone">Make sure that nothing leaves the computer</a></aside><div>
+<nav><a href="index.html">ATFPM</a><a href="algorithms.html">Algorithms</a><a href="solo.html" aria-current="page">Solo</a><a href="client.html">Client</a><a href="server.html">Server</a><a href="developer.html">Developer</a><a href="index.html#notebooks">Notebooks</a><a href="https://github.com/veenaRage/atfpm">GitHub</a><a class="feedback" href="https://github.com/veenaRage/atfpm/issues/new?template=feedback.yml">Give feedback</a></nav>
+<main class="guide"><aside aria-label="On this page"><a href="#install">Install</a><a href="#mine">Mine a database</a><a href="#recorded">What each run records</a><a href="#learned">Where the knowledge is kept</a><a href="#daily">Learn every night</a><a href="#users">Several users</a><a href="#collect">Compare configurations</a><a href="#alone">Make sure that nothing leaves the computer</a></aside><div>
 <h1>Work alone</h1>
 <p class="lead">One computer, no server. ATFPM still transfers what it learned from the runs that come with the package and from your own.</p>
 <section id="install"><h2>Install</h2>
@@ -23,8 +23,36 @@ result = agent.run("database.txt",
     "periodic patterns with maxPer 100, about 200 patterns")
 print(result.summary())</pre>
 </section>
+<section id="recorded"><h2>What each run records</h2>
+<p>The record is the same for all algorithms. The agents use it for their next recommendation.</p>
+<div class="scroll"><table class="wide"><tr><th>Recorded</th><th>Content</th></tr>
+<tr><td>Data</td><td>number of rows, items, labels and entries; labels per row and their variation; density; distribution of the item frequencies</td></tr>
+<tr><td>Hardware</td><td>processor, cores, threads, clock, cache, memory (total, free and limit), swap, GPU, operating system, and the load</td></tr>
+<tr><td>Parameters</td><td>thresholds, the execution settings with the number of threads, and the limits of time and memory</td></tr>
+<tr><td>Decisions</td><td>who chose each value (you, the agent, or an experiment), what the agent recommended, and whether you accepted it</td></tr>
+<tr><td>Optional features</td><td>which were on and which were off</td></tr>
+<tr><td>Costs</td><td>runtime, CPU time, peak memory, memory of the search, data sent between workers, and energy if this computer lets ATFPM read it</td></tr>
+<tr><td>Outcome</td><td>success or the kind of failure, the number of patterns, and the verdict of the independent check</td></tr></table></div>
+<p>The models learn from the data, the parameters, the load, the number of CPUs, the memory, the costs and the outcome. A run whose result was refuted is left out, and a setting that you replaced is not proposed to you again for that database. The other facts are kept for your own analyses.</p>
+</section>
 <section id="learned"><h2>Where the knowledge is kept</h2>
 <p>Every run of the agents is stored in <code>~/.cache/atfpm/experience.sqlite</code>, and approved membership functions in <code>partitions.json</code> beside it. The environment variable <code>ATFPM_HOME</code> chooses another folder.</p>
+</section>
+<section id="daily"><h2>Learn from every run, and every night</h2>
+<p>The models are renewed after new runs and stored in the same folder. For many users, a nightly training is useful. Add this line with <code>crontab -e</code>, with your own path:</p>
+<pre>0 2 * * * /path/to/python -m atfpm.agent.train</pre>
+<p><code>--check</code> also tests on databases that are held out whether your runs improve the prediction.</p>
+</section>
+<section id="users"><h2>Several users on one computer</h2>
+<p>If all users set <code>ATFPM_HOME</code> to one common folder that they may write to, every run teaches the same models. Each run carries the login name, or that in <code>ATFPM_USER</code>; the name never leaves the computer.</p>
+<pre>export ATFPM_HOME=/srv/atfpm</pre>
+<p>In a common folder the users can also read each other's experiments, patterns included. To share only the records of runs, keep separate folders and use a <a href="server.html">server</a>, or collect the files once:</p>
+<pre>python -m atfpm.agent.train --merge /home/*/.cache/atfpm/experience.sqlite</pre>
+</section>
+<section id="collect"><h2>Compare configurations</h2>
+<p>This runs every database with every threshold and number of threads, and writes one row per run: the facts above, the speedup, the efficiency per thread, and which configuration was the fastest.</p>
+<pre>python -m atfpm.agent.collect a.txt b.txt --minSup 0.1 0.05 \
+    --workers 1 2 4 --random 5 --output runs.csv</pre>
 </section>
 <section id="alone"><h2>Make sure that nothing leaves the computer</h2>
 <pre>python -m atfpm.agent.client disconnect</pre>
