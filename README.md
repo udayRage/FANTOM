@@ -9,6 +9,7 @@ and explain an experiment, and transfer to a new dataset what earlier ones have 
 experiment is in `prototype/`.
 
 Install it with `pip install atfpm`, or `pip install "atfpm[all]"` with the agents and figures. It needs Python 3.12 or later.
+The [website](https://udayrage.github.io/FANTOM/) shows every notebook with its results.
 
 ```python
 import atfpm
@@ -33,10 +34,32 @@ patterns.closed(), patterns.maximal()                                # without t
 patterns.rules(minConf=0.6, minLift=1.2)                             # fuzzy association rules
 ```
 
+## Input files
+
+A database is a text file with one row per line: the labels, a colon, and the degree of every label in the same order.
+Labels and degrees are separated by tabs (or by another `sep`). A label is `item.term`, and a degree lies between 0 and 1.
+The kind of database is recognised from the first row.
+
+| Kind | A row is | Example (gaps are tabs) |
+|---|---|---|
+| transactional | a transaction | `a.Low  b.High:0.8  0.3` |
+| temporal | a transaction that starts with its timestamp, an int | `5  a.Low  b.High:0.8  0.3` |
+| segmented | a segment, such as a day, that starts with the position of every label | `1  2:a.Low  b.High:0.8  0.3` |
+
+A file of neighbours holds an item and then its neighbours on every line, separated by tabs. For a table of numbers, use
+`fuzzifyTable`, and for a file of quantities `fuzzifyFile`; see `notebooks/01_membership_functions.ipynb`.
+
 ## Notebooks
 
 `notebooks/` has one executed notebook for every algorithm, each with a small example that can be checked by hand, real data and
-a parameter study. Install with `pip install -e ".[notebooks]"` and start `jupyter lab notebooks`.
+a parameter study. To run them:
+
+```
+git clone https://github.com/veenaRage/atfpm.git
+cd atfpm
+pip install -e ".[notebooks]"
+jupyter lab notebooks
+```
 
 | Notebook | Algorithm in PAMI | Data |
 |---|---|---|
@@ -54,6 +77,7 @@ a parameter study. Install with `pip install -e ".[notebooks]"` and start `jupyt
 
 The data come from the [dataset page](https://u-aizu.ac.jp/~udayrage/download.html). `atfpm.data.datasets.load("pollution", rows=2160)`
 downloads only as much of a file as it needs and keeps it in `~/.cache/atfpm/datasets`.
+The agents keep their experiments and experience in `~/.cache/atfpm`. Set `ATFPM_HOME` to use another folder for both.
 
 ## Hierarchy
 
@@ -184,6 +208,9 @@ from the data: the kind of database, the way in which two lists are joined, and 
 - Fuzzification does not round the degrees; PAMI's converters round to two decimals.
 
 ## Development
+
+[CONTRIBUTING.md](https://github.com/veenaRage/atfpm/blob/main/CONTRIBUTING.md) explains how to set up, test and propose a change, and
+[CHANGELOG.md](https://github.com/veenaRage/atfpm/blob/main/CHANGELOG.md) lists what changed.
 
 `tests/cases/*.json` holds small databases with parameters and expected results for every algorithm. The results come from an
 independent enumeration (`tests/make_cases.py`), not from ATFPM. `ATFPM_NOTEBOOKS=1 python -m pytest tests/test_notebooks.py` also

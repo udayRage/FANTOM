@@ -24,11 +24,13 @@ MB = 2**20
 
 
 def residentMB(pid="self") -> float:
+    """The memory that a process uses now."""
     with open(f"/proc/{pid}/statm") as file:
         return int(file.read().split()[1]) * PAGE / MB
 
 
 def peakMB() -> float:
+    """The largest memory that this process has used."""
     with open("/proc/self/status") as file:
         return next(int(line.split()[1]) / 1024 for line in file if line.startswith("VmHWM"))
 
@@ -69,6 +71,7 @@ def execute(job, database, neighbours, send):
 
 
 def supervise(job, database, neighbours) -> dict:
+    """Run a job in a child process, and stop it at the limits of time and memory."""
     reader, writer = os.pipe()
     child = os.fork()
     if child == 0:
@@ -111,6 +114,7 @@ def supervise(job, database, neighbours) -> dict:
 
 
 def main():
+    """Serve the jobs that arrive on the standard input, one JSON object per line."""
     database = FuzzyDatabase.fromBinary(sys.argv[1])
     small = randomDatabase(20, 3, temporal=True, seed=0)
     mine(small, 1, maxPer=100)                       # compiled before anything is measured

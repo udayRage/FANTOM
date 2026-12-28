@@ -259,6 +259,7 @@ def test_requests_can_refer_to_the_last_experiment(tmp_path):
     result = agent.run(DATABASE, "same as last time but minSup 0.1")
     assert result.specification == {"family": "periodic", "parameters": {"minSup": 0.1, "maxPer": 200}}
     entries = agent.memory.entries()
+    assert entries[1]["objective"] == "periodic patterns with {'maxPer': 200, 'minSup': 0.05}"
     agent.memory.delete(entries[0]["id"])
     assert len(agent.memory.entries()) == len(entries) - 1
     with pytest.raises(KeyError):

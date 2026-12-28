@@ -46,6 +46,7 @@ def amount(name: str, value, total: int, scale: int = 1) -> int:
 
 
 def ratio(name: str, value) -> Fraction:
+    """A number in (0, 1] as an exact fraction."""
     exact = _exact(name, value)
     if not 0 < exact <= 1:
         raise ValueError(f"{name}={value} must be in (0, 1]")
@@ -53,6 +54,7 @@ def ratio(name: str, value) -> Fraction:
 
 
 def duration(name: str, value) -> int:
+    """A duration in the unit of the timestamps, checked."""
     if isinstance(value, bool) or not isinstance(value, Integral) or value < 1:
         raise ValueError(f"{name}={value!r} must be an int of at least 1, in the unit of the timestamps")
     return int(value)

@@ -45,6 +45,7 @@ class DatasetAgent:
         self.knowledge, self.model = knowledge, model
 
     def describe(self, database: FuzzyDatabase) -> dict:
+        """The profile of a database, without its rows."""
         found = asdict(profile(database))
         return found | {"kind": str(database.kind), "terms": dict(list(found["terms"].items())[:12])}
 
@@ -87,6 +88,8 @@ that they follow the quantiles only."""
 # -- 2. the Requirement agent ---------------------------------------------------------------------------------------------
 @dataclass
 class Specification:
+    """A task: the pattern family, its thresholds, and the wishes for the run."""
+
     family: str = "frequent"
     parameters: dict = field(default_factory=dict)
     targetPatterns: tuple | None = None              # (low, high): the agent looks for a minSup that gives them
@@ -106,6 +109,7 @@ changes."""
 
 
 def requestSchema() -> dict:
+    """The JSON Schema of the answer of a language model to a request."""
     optional = lambda kind: {"anyOf": [{"type": kind}, {"type": "null"}]}
     names = sorted({*COOCCURRENCE, *REQUIRED["coverage"]} - {"neighbours"})
     properties = {
@@ -126,6 +130,7 @@ class RequirementAgent:
         self.model = model
 
     def read(self, request: str, description: dict, last: dict | None = None) -> tuple[Specification, str]:
+        """The specification that a request asks for, and whether rules or a model found it."""
         if self.model is None:
             return self.rules(request), "rules"
         context = {"families": DESCRIPTIONS, "database": {k: description[k] for k in (
@@ -153,6 +158,7 @@ class RequirementAgent:
 
     @staticmethod
     def rules(request: str) -> Specification:
+        """Read a request without a language model, by its keywords and numbers."""
         text = request.lower()
         has = lambda *words: any(word in text for word in words)
         spatial, periodic = has("georef", "spatial", "neighbour", "neighbor", "location"), has("periodic", "regular")
@@ -190,16 +196,19 @@ class ConfigurationAgent:
         self.refresh()
 
     def refresh(self) -> None:
+        """Read the experience again; the models are trained when they are needed."""
         self.runs = self.experience.runs()
         self._thresholds = self._execution = None
 
     @property
     def thresholds(self) -> ThresholdTransfer:
+        """The model of the number of patterns."""
         self._thresholds = self._thresholds or ThresholdTransfer(self.runs)
         return self._thresholds
 
     @property
     def execution(self) -> ExecutionTransfer:
+        """The model of the runtime and memory."""
         self._execution = self._execution or ExecutionTransfer(self.runs)
         return self._execution
 
@@ -244,6 +253,7 @@ class OptimizationAgent:
         self.configuration, self.payback = configuration, payback
 
     def score(self, seconds, memory, objective: str):
+        """The cost to be minimised for an objective."""
         return {"runtime": seconds, "memory": memory}.get(objective, (seconds + memory) / 2)
 
     def choose(self, found: dict, objective: str, maxWorkers: int, trial=None, trials: int = 6,
@@ -299,6 +309,7 @@ class MonitoringAgent:
 
     @staticmethod
     def judge(result: dict, execution: dict, attempt: int) -> dict:
+        """Classify the outcome of a run, and decide whether and how to repeat it."""
         status = result["status"]
         if status == "ok":
             return {"class": "success", "action": "continue"}
@@ -321,6 +332,7 @@ class LearningAgent:
         self.experience, self.knowledge = experience, knowledge
 
     def record(self, task, source, found, execution, result) -> None:
+        """Store a run, unless it says nothing about the setting."""
         if "process ended without a result" in (result.get("message") or ""):
             return                                   # says nothing about the setting
         self.experience.add(task, source, found, execution, result)

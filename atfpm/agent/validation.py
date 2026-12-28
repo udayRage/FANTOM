@@ -21,6 +21,7 @@ UNIT = 10**9
 
 
 def readPatterns(path) -> dict[tuple[str, ...], dict]:
+    """The patterns of a result file; a repeated pattern is an error."""
     found = {}
     with open(path, encoding="utf-8") as lines:
         for line in lines:

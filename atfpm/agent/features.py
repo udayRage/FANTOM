@@ -24,6 +24,7 @@ def _log(x) -> float:
 
 
 def hardware() -> dict[str, float]:
+    """The number of CPUs, their load and the memory of this computer."""
     memory = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") / 2**30
     cpus = availableCpus()
     return {"cpus": float(cpus), "load": round(os.getloadavg()[0] / cpus, 3), "memoryGB": round(memory, 1)}

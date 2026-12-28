@@ -28,6 +28,7 @@ class MiningStopped(RuntimeError):
 
 
 def availableCpus() -> int:
+    """The number of CPUs that this process may use."""
     count = getattr(os, "process_cpu_count", None)   # Python 3.13 and later
     return (count() if count else len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity")
             else os.cpu_count()) or 1

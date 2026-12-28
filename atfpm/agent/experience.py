@@ -14,6 +14,7 @@ COLUMNS = ("task", "source", "features", "execution", "status", "seconds", "cpuS
 
 
 def home() -> Path:
+    """The folder of ATFPM: ``$ATFPM_HOME``, or ``~/.cache/atfpm``."""
     return Path(os.environ.get("ATFPM_HOME", Path.home() / ".cache" / "atfpm"))
 
 
@@ -31,6 +32,7 @@ class Experience:
         return sqlite3.connect(self.path, timeout=30)
 
     def add(self, task: str, source: str, features: dict, execution: dict, result: dict) -> None:
+        """Store the measurements of one run."""
         from atfpm.agent import VERSION
         values = {"task": task, "source": source, "features": json.dumps(features), "execution": json.dumps(execution),
                   "version": VERSION, "time": datetime.datetime.now(JST).isoformat(timespec="seconds"),

@@ -12,7 +12,7 @@ import urllib.request
 
 
 class ProviderError(RuntimeError):
-    pass
+    """A language model could not be used, or gave no valid answer."""
 
 
 def check(value, schema: dict, path: str = "$") -> list[str]:
@@ -39,6 +39,7 @@ def check(value, schema: dict, path: str = "$") -> list[str]:
 
 
 def firstJson(text: str):
+    """The first JSON object in a text."""
     text = re.sub(r"<think>.*?</think>", "", text or "", flags=re.S)
     for match in re.finditer(r"\{", text):
         try:
@@ -49,9 +50,12 @@ def firstJson(text: str):
 
 
 class ModelProvider:
+    """The interface of a language model; a subclass implements :meth:`chat`."""
+
     name, remote, repairs = "model", False, 2
 
     def chat(self, messages, system=None, maxTokens=4096) -> str:
+        """The answer to a conversation, as text."""
         raise NotImplementedError
 
     def structured(self, messages, schema, system=None, maxTokens=4096) -> dict:
@@ -86,6 +90,7 @@ class LocalProvider(ModelProvider):
             self.remote = host != "localhost"
 
     def chat(self, messages, system=None, maxTokens=4096):
+        """The answer of the server to a conversation."""
         body = {"model": self.name, "max_tokens": maxTokens, "messages": (
             [{"role": "system", "content": system}] if system else []) + list(messages)}
         headers = {"Content-Type": "application/json"} | ({"Authorization": f"Bearer {self.apiKey}"} if self.apiKey else {})
@@ -123,9 +128,11 @@ class AnthropicProvider(ModelProvider):
         return "".join(block.text for block in reply.content if block.type == "text")
 
     def chat(self, messages, system=None, maxTokens=4096):
+        """The answer of Claude to a conversation."""
         return self._ask(messages, system, maxTokens)
 
     def structured(self, messages, schema, system=None, maxTokens=4096):
+        """An object that satisfies ``schema``."""
         value = json.loads(self._ask(messages, system, maxTokens, {"type": "json_schema", "schema": schema}))
         if problems := check(value, schema):
             raise ProviderError(f"{self.name} gave an invalid answer: {'; '.join(problems[:5])}")

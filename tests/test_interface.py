@@ -1,6 +1,5 @@
 """Input, fuzzification, parameter checks and output."""
 
-import itertools
 import subprocess
 import sys
 

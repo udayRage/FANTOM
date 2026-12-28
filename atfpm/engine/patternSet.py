@@ -16,11 +16,14 @@ _ODD = np.uint64(0x9E3779B97F4A7C15)
 
 
 class Pattern(NamedTuple):
+    """The labels of a pattern, sorted, and its measures by name."""
+
     labels: tuple[str, ...]                          # sorted
     measures: dict[str, float]
 
     @property
     def support(self) -> float:
+        """The first measure: the support, or the coverage of a coverage pattern."""
         return next(iter(self.measures.values()))
 
 
@@ -59,6 +62,7 @@ class PatternSet:
 
     @property
     def measures(self) -> tuple[str, ...]:
+        """The names of the measures."""
         return tuple(self._measures)
 
     def _labels(self, record: int) -> tuple[str, ...]:
@@ -184,6 +188,7 @@ class PatternSet:
         return heapq.nsmallest(count, (p for p in self if len(p.labels) >= minLength), lambda p: (-p.support, p.labels))
 
     def toDataFrame(self):
+        """A pandas data frame with one row per pattern."""
         import pandas as pd
         return pd.DataFrame([{"pattern": p.labels, **p.measures} for p in self], columns=["pattern", *self._measures])
 

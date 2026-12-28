@@ -52,6 +52,7 @@ def explain(top, rows: int, model=None) -> tuple[str, str]:
 
 
 def manifest(experiment, specification: dict, execution: dict, model) -> dict:
+    """The versions and settings that are needed to repeat an experiment."""
     from atfpm.agent import VERSION
     import numba
     return {"experiment": experiment.id, "specification": specification, "execution": execution,
@@ -62,6 +63,7 @@ def manifest(experiment, specification: dict, execution: dict, model) -> dict:
 
 
 def write(experiment, result, description: dict, entries: dict, model=None):
+    """Write ``report.md`` and ``manifest.json``, and return the path of the report."""
     cite = lambda name: f"[{entries[name]}]" if name in entries else ""
     run, plan, spec = result.run, result.recommendation, result.specification
     lines = [f"# Experiment {experiment.id}", "", f"Request: {experiment.objective}", "", f"## Database {cite('profile')}", "",

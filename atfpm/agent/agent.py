@@ -98,10 +98,12 @@ class Result:
     report: Path | None = None
 
     def patterns(self) -> dict[tuple[str, ...], dict]:
+        """The patterns of the full run with their measures; empty if there was none."""
         path = self.folder / "patterns.jsonl"
         return validation.readPatterns(path) if self.run and path.exists() else {}
 
     def summary(self) -> str:
+        """A few lines on the task, the plan, the result and its validation."""
         lines = [f"Experiment {self.id}: {self.state}" + (f" ({self.reason})" if self.reason else "")]
         if self.specification:
             lines.append(f"Task: {self.specification['family']} patterns with {self.specification['parameters']}")
@@ -295,6 +297,9 @@ class AtfpmAgent:
         if neighbours is not None and spec.family in ("frequent", "periodic"):
             spec.family = {"frequent": "georeferenced", "periodic": "georeferencedPeriodic"}[spec.family]
         parameters = spec.parameters
+        if not request:                              # only now is the family known
+            experiment.objective = f"{spec.family} patterns with {parameters}"
+            experiment.save()
         missing, problems = taskProblems(spec.family, parameters | ({} if neighbours is None else {"neighbours": True}),
                                          database)
         if problems:
