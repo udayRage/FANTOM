@@ -8,7 +8,8 @@ compiled, multithreaded search, whose constraints can be combined freely. On top
 and explain an experiment, and transfer to a new dataset what earlier ones have taught (see [Agents](#agents)). An early
 experiment is in `prototype/`.
 
-Install it with `pip install fantom`, or `pip install "fantom[all]"` with the agents and figures. It needs Python 3.12 or later.
+Install it with `pip install atfpm`, or `pip install "atfpm[all]"` with the agents and figures. It needs Python 3.12 or later.
+The package is called `atfpm` on PyPI, and is imported as `fantom`.
 
 ```python
 import fantom
@@ -79,7 +80,7 @@ print(result.summary(), result.patterns())
 ```
 
 In a terminal: `python -m fantom.agent database.txt "periodic patterns with maxPer 100"`. Install with
-`pip install "fantom[agent]"`; the agents need Linux.
+`pip install "atfpm[agent]"`; the agents need Linux.
 
 The behaviour follows `PAMI.agent`: the plan is approved before the full run, runs take place in a separate process with
 limits of time and memory, a result is checked independently, and every number in the report cites an entry of a ledger.

@@ -56,7 +56,7 @@ jobs:
         run: |
           pip install --quiet "numpy>=2" "numba>=0.63"
           for _ in $(seq 1 12); do
-            pip install --quiet --no-cache-dir --no-deps --index-url https://test.pypi.org/simple/ "fantom==$VERSION" && break
+            pip install --quiet --no-cache-dir --no-deps --index-url https://test.pypi.org/simple/ "atfpm==$VERSION" && break
             sleep 10
           done
           cd "$RUNNER_TEMP"

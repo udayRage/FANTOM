@@ -3,7 +3,7 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "fantom"
+name = "atfpm"
 version = "0.1.0.dev0"
 description = "Agentic AI and transfer learning for pattern mining in fuzzy datasets"
 readme = "README.md"
@@ -14,9 +14,9 @@ dependencies = ["numpy>=2", "numba>=0.63"]
 [project.optional-dependencies]
 agent = ["scikit-learn>=1.5"]
 claude = ["anthropic"]
-notebooks = ["fantom[all]", "jupyterlab"]
-all = ["fantom[agent]", "pandas", "matplotlib", "plotly"]
-test = ["fantom[all]", "pytest", "nbformat", "nbclient", "ipykernel"]
+notebooks = ["atfpm[all]", "jupyterlab"]
+all = ["atfpm[agent]", "pandas", "matplotlib", "plotly"]
+test = ["atfpm[all]", "pytest", "nbformat", "nbclient", "ipykernel"]
 
 [tool.setuptools.packages.find]
 include = ["fantom*"]

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds fantom from the last commit and uploads it to TestPyPI and PyPI.
+# Builds atfpm from the last commit and uploads it to TestPyPI and PyPI.
 #
 #   ./release.sh                 test, build, upload to TestPyPI, ask, upload to PyPI
 #   ./release.sh testpypi        test, build, upload to TestPyPI only
@@ -42,10 +42,10 @@ build() {
     sed -E "s/^version = .*/version = \"$number\"/" "$work/source/pyproject.toml" > "$work/pyproject.toml"
     mv "$work/pyproject.toml" "$work/source/pyproject.toml"
     mkdir -p dist
-    rm -f dist/fantom-*.whl dist/fantom-*.tar.gz
+    rm -f dist/atfpm-*.whl dist/atfpm-*.tar.gz
     "$work/tools/bin/python" -m build --outdir dist "$work/source" > "$work/build.log" 2>&1 || { cat "$work/build.log" >&2; fail "the build failed"; }
-    "$work/tools/bin/twine" check --strict dist/fantom-*
-    echo "built fantom $number in dist/"
+    "$work/tools/bin/twine" check --strict dist/atfpm-*
+    echo "built atfpm $number in dist/"
 }
 
 runTests() {
@@ -57,9 +57,9 @@ runTests() {
 
 upload() {
     case "$1" in testpypi|pypi) ;; *) fail "upload to testpypi or pypi" ;; esac
-    ls dist/fantom-*.whl > /dev/null 2>&1 || fail "dist/ is empty; run ./release.sh build"
+    ls dist/atfpm-*.whl > /dev/null 2>&1 || fail "dist/ is empty; run ./release.sh build"
     tools
-    "$work/tools/bin/twine" upload --non-interactive --disable-progress-bar --skip-existing --repository "$1" dist/fantom-*
+    "$work/tools/bin/twine" upload --verbose --non-interactive --disable-progress-bar --skip-existing --repository "$1" dist/atfpm-*
 }
 
 skipTests=false yes=false words=()
@@ -86,7 +86,7 @@ case "$command" in
         upload testpypi
         [ "$command" = all ] || exit 0
         if ! $yes; then
-            read -r -p "Upload fantom $(version) to PyPI? This is public and cannot be repeated. [y/N] " answer
+            read -r -p "Upload atfpm $(version) to PyPI? This is public and cannot be repeated. [y/N] " answer
             [[ "$answer" =~ ^[Yy]$ ]] || { echo "not uploaded to PyPI"; exit 0; }
         fi
         upload pypi ;;
