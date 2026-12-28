@@ -4,7 +4,8 @@ Every push to `main` is released, and the last part of the version counts the co
 
 ## 2026-12-28
 
-- The README describes the input files, `ATFPM_HOME` and how to run the notebooks.
+- The name stands for Agentic-AI Transfer Learning based Fuzzy Pattern Mining.
+- The README is rewritten: installation, a quick start with its output, a guide to the pattern families, and the input files.
 - Every public class and function has a description.
 - `python -m atfpm.agent --history` names the right pattern family for tasks without a request.
 - Website: descriptions of all figures, an icon, and a readable marker in the dark theme.

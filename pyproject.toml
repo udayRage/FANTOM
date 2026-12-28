@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "atfpm"
 version = "0.1.0.dev0"
-description = "Agentic AI and transfer learning for pattern mining in fuzzy datasets"
+description = "Agentic-AI Transfer Learning based Fuzzy Pattern Mining"
 readme = "README.md"
 license = "AGPL-3.0-only"
 requires-python = ">=3.12"
