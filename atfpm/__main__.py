@@ -1,9 +1,12 @@
-"""python -m atfpm database.txt [--minSup 0.1 ...]; without --minSup it describes the database and its parameters."""
+"""python -m atfpm database.txt [--minSup 0.1 ...]; without --minSup it describes the database and its parameters.
+
+python -m atfpm feedback opens the feedback form on GitHub."""
 
 import argparse
 import sys
 
 from atfpm import FuzzyDatabase, Neighbours, mine, mineTopK, parameters
+from atfpm.engine.execution import describeOptional
 
 
 def number(text: str) -> int | float:
@@ -13,6 +16,10 @@ def number(text: str) -> int | float:
 
 def main(arguments=None) -> int:
     """Run the command line and return its exit status."""
+    given = sys.argv[1:] if arguments is None else list(arguments)
+    if given[:1] == ["feedback"]:
+        from atfpm.feedback import main as feedback
+        return feedback(given[1:])
     parser = argparse.ArgumentParser(prog="python -m atfpm", description="Mine patterns in a fuzzy database.")
     parser.add_argument("database")
     parser.add_argument("--sep", default="\t")
@@ -26,7 +33,7 @@ def main(arguments=None) -> int:
     parser.add_argument("--top", type=int, metavar="K", help="the K strongest patterns, instead of --minSup")
     parser.add_argument("--minLength", type=int, default=1, help="with --top: only patterns with at least so many labels")
     parser.add_argument("--output", metavar="FILE", help="file for the patterns; by default the top ten are printed")
-    options = vars(parser.parse_args(arguments))
+    options = vars(parser.parse_args(given))
     path, sep, output = options.pop("database"), options.pop("sep"), options.pop("output")
     try:
         database = FuzzyDatabase.fromFile(path, sep)
@@ -46,6 +53,7 @@ def main(arguments=None) -> int:
         print(f"error: {error}", file=sys.stderr)
         return 1
     print(found)
+    print("Optional features " + describeOptional(found.optional))
     if output:
         found.save(output, sep)
     else:

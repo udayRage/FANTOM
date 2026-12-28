@@ -47,6 +47,8 @@ def main(arguments=None) -> int:
     add("--model", help="name of the model for --local or --claude")
     add("--claude", action="store_true", help="use Claude as the language model")
     add("--allow-remote", action="store_true", help="the request and aggregates may be sent to a remote model")
+    add("--threads", type=int, metavar="N", help="at most so many threads")
+    add("--user", help="name that is stored with the runs, only on this computer (default: the login name)")
     add("--history", action="store_true", help="list the experiments")
     options = parser.parse_args(arguments)
     if options.history:
@@ -61,8 +63,8 @@ def main(arguments=None) -> int:
         named = {"model": options.model} if options.model else {}
         model = (AnthropicProvider(**named) if options.claude else LocalProvider(options.local, **named) if options.local
                  else None)
-        agent = AtfpmAgent(model, Policy(autonomy=options.autonomy, allowRemote=options.allow_remote),
-                            approve=(lambda q: print(q["summary"]) or True) if options.yes else terminalApproval)
+        agent = AtfpmAgent(model, Policy(autonomy=options.autonomy, allowRemote=options.allow_remote, maxWorkers=options.threads),
+                            approve=(lambda q: print(q["summary"]) or True) if options.yes else terminalApproval, user=options.user)
         data, table = options.database, {}
         if options.table:
             import pandas

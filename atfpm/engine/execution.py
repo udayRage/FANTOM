@@ -6,6 +6,28 @@ JOINS = ("auto", "row", "column")
 ORDERS = ("support", "count")
 
 
+def optionalFeatures(parameters: dict, execution: dict | None = None) -> dict[str, bool]:
+    """Which optional features of a search are on: the constraints on the patterns and, with ``execution``, the
+    techniques that change only the runtime and the memory. A technique without effect on the search is left out."""
+    given = lambda name: parameters.get(name) is not None
+    if given("minRF"):                               # a coverage search has only these
+        found = {"lengthLimit": given("maxLength")}
+        return found if execution is None else found | {"multithreading": (execution.get("workers") or 1) > 1}
+    found = {"correlation": given("minAllConf"), "periodicity": given("maxPer"), "partialPeriodicity": given("maxIAT"),
+             "neighbourhood": given("neighbours"), "termLimit": given("termsPerItem"), "lengthLimit": given("maxLength")}
+    if execution is None:
+        return found
+    return found | {"multithreading": (execution.get("workers") or 1) > 1, "adaptiveJoin": execution.get("join") == "auto",
+                    "galloping": bool(execution.get("gallop")), "restingBound": bool(execution.get("restingBound")),
+                    "countOrder": execution.get("order") == "count"}
+
+
+def describeOptional(found: dict[str, bool]) -> str:
+    """The features that are on and off, in words."""
+    names = lambda state: ", ".join(name for name, on in found.items() if on == state) or "none"
+    return f"on: {names(True)}; off: {names(False)}"
+
+
 @dataclass(frozen=True, slots=True)
 class Execution:
     """

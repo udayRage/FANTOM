@@ -10,6 +10,8 @@ import sys
 
 import numpy
 
+from atfpm.engine.execution import describeOptional
+
 EXPLAIN_SYSTEM = """Explain fuzzy patterns to a domain expert in at most 150 words. Use only the facts given, and copy \
 numbers exactly as they are written. State co-occurrence, never causation, and give no reason that the facts do not \
 contain."""
@@ -82,7 +84,9 @@ def write(experiment, result, description: dict, entries: dict, model=None):
     lines += [f"- Execution: {plan['execution']} ({plan['origin']}): {plan['reason']}", "",
               f"## Result {cite('run')}", "",
               f"- {run['patterns']} patterns in {run['seconds']:.4g} s; peak memory {run['peakMemoryMB']} MB",
-              f"- Patterns by length: {run['lengths']}", "", result.explanation, "",
+              f"- Patterns by length: {run['lengths']}", f"- Optional features {describeOptional(result.optional)}",
+              "- Energy: " + ("not measured, since this computer does not let ATFPM read a counter" if run.get("energyJoule") is None
+                              else f"{run['energyJoule']} J by the whole processors, other programs included"), "", result.explanation, "",
               f"(Explanation: {result.explanationNote}.)", "", f"## Validation {cite('validation')}", ""]
     if result.validation is None:
         lines.append("Not validated, since the policy disables it.")

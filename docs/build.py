@@ -16,7 +16,7 @@ PAGE = """<!DOCTYPE html>
 <meta name="description" content="{about}">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;700;800&amp;display=swap">
 <link rel="icon" href="../icon.svg" type="image/svg+xml"><link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="code.css"></head><body>
-<nav><a href="../index.html">ATFPM</a><a href="../index.html#notebooks">All notebooks</a><a href="{source}">Notebook file</a></nav>
+<nav><a href="../index.html">ATFPM</a><a href="../algorithms.html">Algorithms</a><a href="../solo.html">Solo</a><a href="../client.html">Client</a><a href="../server.html">Server</a><a href="../developer.html">Developer</a><a href="../index.html#notebooks">All notebooks</a><a href="{source}">Notebook file</a><a class="feedback" href="https://github.com/veenaRage/atfpm/issues/new?template=feedback.yml">Give feedback</a></nav>
 <main class="book">
 {body}
 <div class="turn"><span>{before}</span><span>{after}</span></div>

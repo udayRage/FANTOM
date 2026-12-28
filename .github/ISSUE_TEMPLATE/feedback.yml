@@ -1,0 +1,28 @@
+name: Feedback
+description: Tell us what works well and what does not
+title: "Feedback: "
+body:
+  - type: markdown
+    attributes:
+      value: This form is public. Please leave out confidential data, names and file paths.
+  - type: dropdown
+    id: rating
+    attributes:
+      label: How do you like ATFPM?
+      options:
+        - 5 - very good
+        - 4 - good
+        - 3 - fair
+        - 2 - poor
+        - 1 - very poor
+  - type: textarea
+    id: feedback
+    attributes:
+      label: What works well, and what should change?
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: ATFPM, Python and operating system

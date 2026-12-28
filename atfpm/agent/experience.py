@@ -1,5 +1,6 @@
 """The experience repository: every measured run, successful or not, as the training data of the recommender."""
 
+import contextlib
 import datetime
 import gzip
 import json
@@ -7,11 +8,19 @@ import os
 import sqlite3
 from pathlib import Path
 
+from atfpm.agent.hardware import hardware
+from atfpm.engine.execution import optionalFeatures
+
 JST = datetime.timezone(datetime.timedelta(hours=9), "JST")
 PACKAGED = Path(__file__).with_name("experience.jsonl.gz")
 COLUMNS = ("task", "source", "family", "parameters", "features", "execution", "status", "seconds", "cpuSeconds",
-           "searchMemoryMB", "patterns", "digest", "message", "version", "time")
-JSON = ("parameters", "features", "execution")
+           "searchMemoryMB", "patterns", "digest", "message", "version", "time", "algorithm", "user", "chosenBy",
+           "recommended", "accepted", "validation", "optional", "limits", "peakMemoryMB", "communicationMB", "energyJoule",
+           "hardware")
+JSON = ("parameters", "features", "execution", "chosenBy", "recommended", "optional", "limits", "hardware")
+MEASURED = ("status", "seconds", "cpuSeconds", "searchMemoryMB", "peakMemoryMB", "communicationMB", "energyJoule", "patterns",
+            "digest", "message")
+OWN = "atfpm"                                        # the algorithm whose settings the agents choose
 
 
 def home() -> Path:
@@ -22,8 +31,13 @@ def home() -> Path:
 class Experience:
     """An SQLite file on this computer. ``task`` identifies a database with its thresholds by a checksum, and
     ``source`` groups databases of the same origin, which must not be split between training and testing. ``family`` is
-    the kind of patterns, such as ``periodic``, and ``parameters`` holds its thresholds as they were given. Both are None
-    for runs that were stored before they were recorded."""
+    the kind of patterns, such as ``periodic``, and ``parameters`` holds its thresholds as they were given.
+
+    ``user`` made the run, ``chosenBy`` says of every threshold and of the execution setting whether the user, the agent or
+    an experiment chose it, ``recommended`` is what the agent proposed, and ``accepted`` whether the user agreed (None if
+    nobody was asked). ``validation`` is the verdict of the independent check, ``optional`` tells which optional features
+    were on, ``limits`` are those of
+    the run, and ``hardware`` describes the computer. A value that is not known is None."""
 
     def __init__(self, path: str | os.PathLike | None = None):
         self.path = Path(path) if path else home() / "experience.sqlite"
@@ -41,35 +55,86 @@ class Experience:
         return sqlite3.connect(self.path, timeout=30)
 
     def add(self, task: str, source: str, family: str, parameters: dict, features: dict, execution: dict,
-            result: dict) -> None:
-        """Store the measurements of one run. A neighbourhood is no threshold and is not stored."""
+            result: dict, *, algorithm: str = OWN, user: str | None = None, chosenBy: dict | None = None,
+            recommended: dict | None = None, accepted: bool | None = None, limits: dict | None = None,
+            optional: dict | None = None) -> int:
+        """Store the measurements of one run, and return its number. A neighbourhood is no threshold and is not stored."""
         from atfpm.agent import VERSION
         thresholds = {name: value for name, value in parameters.items() if name != "neighbours" and value is not None}
-        values = {"task": task, "source": source, "family": family, "parameters": json.dumps(thresholds),
+        if optional is None and algorithm == OWN:
+            optional = optionalFeatures(parameters | ({"neighbours": True} if features.get("spatial") else {}), execution)
+        text = lambda value: None if value is None else json.dumps(value)
+        values = {"algorithm": algorithm, "user": user, "chosenBy": text(chosenBy), "recommended": text(recommended),
+                  "accepted": accepted, "validation": None, "hardware": text(hardware()), "optional": text(optional), "limits": text(limits), "task": task, "source": source, "family": family, "parameters": json.dumps(thresholds),
                   "features": json.dumps(features), "execution": json.dumps(execution),
                   "version": VERSION, "time": datetime.datetime.now(JST).isoformat(timespec="seconds"),
-                  **{name: result.get(name) for name in ("status", "seconds", "cpuSeconds", "searchMemoryMB", "patterns",
-                                                         "digest", "message")}}
+                  **{name: result.get(name) for name in MEASURED}}
         with self._connect() as connection:
-            connection.execute(f"INSERT INTO runs ({', '.join(COLUMNS)}) VALUES ({', '.join('?' * len(COLUMNS))})",
-                               [values[name] for name in COLUMNS])
+            return connection.execute(f"INSERT INTO runs ({', '.join(COLUMNS)}) VALUES ({', '.join('?' * len(COLUMNS))})",
+                                      [values[name] for name in COLUMNS]).lastrowid
+
+    def judge(self, number: int, validation: str) -> None:
+        """Add the verdict of the independent check to a run."""
+        with self._connect() as connection:
+            connection.execute("UPDATE runs SET validation = ? WHERE id = ?", [validation, number])
+
+    def merge(self, path: str | os.PathLike, user: str | None = None) -> int:
+        """Add the runs of another file, such as that of a colleague, and return how many were new. The other file is only
+        read. ``user`` names the person for runs that carry no name."""
+        path = Path(path).resolve()
+        if path == self.path.resolve():
+            return 0
+        with contextlib.closing(sqlite3.connect(f"{path.as_uri()}?mode=ro", uri=True, timeout=30)) as other:
+            present = {column[1] for column in other.execute("PRAGMA table_info(runs)")}
+            if not {"task", "features", "execution"} <= present:
+                raise ValueError(f"{path} holds no runs of ATFPM")
+            rows = other.execute("SELECT " + ", ".join(name if name in present else "NULL" for name in COLUMNS)
+                                 + " FROM runs ORDER BY id").fetchall()
+        at = COLUMNS.index("user")
+        rows = [row if row[at] else (*row[:at], user, *row[at + 1:]) for row in rows]
+        late = COLUMNS.index("validation")           # may be added to a run after it was merged
+        key = lambda row: (*row[:late], *row[late + 1:])
+        with self._connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            known = {key(row) for row in connection.execute(f"SELECT {', '.join(COLUMNS)} FROM runs")}
+            new = [row for row in dict.fromkeys(rows) if key(row) not in known]
+            connection.executemany(f"INSERT INTO runs ({', '.join(COLUMNS)}) VALUES ({', '.join('?' * len(COLUMNS))})", new)
+        return len(new)
+
+    def users(self) -> dict[str, dict]:
+        """For every user of this file: the runs, the failed ones, and the accepted and rejected recommendations."""
+        with self._connect() as connection:
+            rows = connection.execute(
+                "SELECT coalesce(user, 'unknown'), count(*), sum(status NOT IN ('ok', 'declined')), count(DISTINCT source), "
+                "sum(accepted = 1), sum(accepted = 0) FROM runs GROUP BY 1 ORDER BY 1").fetchall()
+        return {user: dict(zip(("runs", "failed", "datasets", "accepted", "rejected"), (x or 0 for x in row)))
+                for user, *row in rows}
+
+    def numbered(self, after: int = 0) -> list[tuple[int, dict]]:
+        """The runs of this computer whose number is larger than ``after``, with their numbers."""
+        with self._connect() as connection:
+            rows = connection.execute(f"SELECT id, {', '.join(COLUMNS)} FROM runs WHERE id > ? ORDER BY id", [after]).fetchall()
+        found = [(number, dict(zip(COLUMNS, row))) for number, *row in rows]
+        return [(number, run | {name: None if run[name] is None else json.loads(run[name]) for name in JSON}
+                 | {"accepted": None if run["accepted"] is None else bool(run["accepted"])}) for number, run in found]
 
     def runs(self, packaged: bool = True) -> list[dict]:
-        """All runs, those that come with ATFPM first."""
+        """All runs: those that come with ATFPM, those of the model that was downloaded from a server (see
+        :mod:`atfpm.agent.client`), and those of this computer; without ``packaged`` only the last."""
+        own = [run for _, run in self.numbered()]
+        if not packaged:
+            return own
         found = []
-        if packaged and PACKAGED.exists():
+        if PACKAGED.exists():
             with gzip.open(PACKAGED, "rt", encoding="utf-8") as file:
-                found = [{"family": None, "parameters": None} | json.loads(line) for line in file]
-        with self._connect() as connection:
-            for row in connection.execute(f"SELECT {', '.join(COLUMNS)} FROM runs ORDER BY id"):
-                run = dict(zip(COLUMNS, row))
-                found.append(run | {name: None if run[name] is None else json.loads(run[name]) for name in JSON})
-        return found
+                found = [dict.fromkeys(COLUMNS) | json.loads(line) for line in file]
+        from atfpm.agent.sharing import downloaded
+        return found + downloaded(self.path.parent, own) + own
 
     def export(self, path: str | os.PathLike) -> int:
-        """Write the runs of this file, without times and messages, as compressed JSON lines."""
+        """Write the runs of this file, without times, messages and users, as compressed JSON lines."""
         runs = self.runs(packaged=False)
         with gzip.open(path, "wt", encoding="utf-8") as file:
             for run in runs:
-                file.write(json.dumps({k: v for k, v in run.items() if k not in ("time", "message")}) + "\n")
+                file.write(json.dumps({k: v for k, v in run.items() if k not in ("time", "message", "user")}) + "\n")
         return len(runs)

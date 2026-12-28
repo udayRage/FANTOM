@@ -195,7 +195,7 @@ def coverage(database: FuzzyDatabase, parameters: dict, minimum: int = 14) -> tu
     order = [x for x in np.argsort(-total, kind="stable").tolist() if total[x] >= _least(parameters["minRF"], rows, UNIT)]
     allowed = Fraction(str(parameters["maxOR"]))
     found, kept = {}, order[:minimum]
-    for size in range(1, len(kept) + 1):
+    for size in range(1, min(len(kept), parameters.get("maxLength") or len(kept)) + 1):
         for pattern in itertools.combinations(kept, size):
             union, ok = np.zeros(rows, np.int64), True
             for x in pattern:

@@ -1,4 +1,4 @@
-"""ATFPM: Agentic-AI Transfer Learning based Fuzzy Pattern Mining."""
+"""ATFPM: Agentic Transfer Learning based Fuzzy Pattern Mining."""
 
 from atfpm.agents import Atfpm, PartitionAgent, Result, VerificationAgent, explain
 from atfpm.miner import Pattern, mine

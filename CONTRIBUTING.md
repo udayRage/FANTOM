@@ -25,6 +25,7 @@ ATFPM_NOTEBOOKS=1 python -m pytest tests/test_notebooks.py    # also runs the no
 
 - A new constraint or family needs a comparison with the enumeration in `tests/reference.py`.
 - Execution settings may change the runtime, never the patterns.
+- After changing an algorithm or its output, run `python docs/multimedia/build.py` to draw the pictures and animations again.
 - After changing a notebook, run it from top to bottom, then `pip install nbconvert` and `python docs/build.py`.
 - Add a line to `CHANGELOG.md` if users will notice the change.
 

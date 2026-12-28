@@ -11,10 +11,13 @@ Three kinds of knowledge are transferred, and each can abstain, since a poor sou
 
 import json
 import math
+import os
+import zipfile
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
 import numpy as np
+from numba import njit
 
 from atfpm.agent.schema import canonical, encode
 from atfpm.fuzzify.partition import Partition
@@ -98,14 +101,47 @@ class PartitionTransfer:
 # -- the models ----------------------------------------------------------------------------------------------------------
 def _forest(x, y, weight=None):
     from sklearn.ensemble import ExtraTreesRegressor
-    return ExtraTreesRegressor(200, min_samples_leaf=2, max_features=0.5, random_state=0, n_jobs=1).fit(
-        x, y, sample_weight=weight)
+    return Forest.of(ExtraTreesRegressor(200, min_samples_leaf=2, max_features=0.5, random_state=0, n_jobs=1).fit(
+        x, y, sample_weight=weight))
+
+
+@njit(cache=True)
+def _descend(first, right, feature, threshold, value, x):
+    found = np.empty((len(first), len(x)))
+    for tree in range(len(first)):
+        for row in range(len(x)):
+            node = first[tree]
+            while feature[node] >= 0:                # the left child follows its parent directly
+                node = node + 1 if x[row, feature[node]] <= threshold[node] else first[tree] + right[node]
+            found[tree, row] = value[node]
+    return found
+
+
+class Forest:
+    """The trees of a trained forest as plain arrays, which can be stored and read without running foreign code."""
+
+    NAMES = ("first", "right", "feature", "threshold", "value")
+
+    def __init__(self, **arrays):
+        self.arrays = {name: arrays[name] for name in self.NAMES}
+
+    @classmethod
+    def of(cls, model) -> "Forest":
+        """The arrays of a forest of scikit-learn."""
+        trees = [tree.tree_ for tree in model.estimators_]
+        join = lambda get, kind: np.concatenate([get(tree) for tree in trees]).astype(kind)
+        return cls(first=np.r_[0, np.cumsum([tree.node_count for tree in trees])[:-1]].astype(np.int64),
+                   right=join(lambda t: t.children_right, np.int32), feature=join(lambda t: t.feature, np.int16),
+                   threshold=join(lambda t: t.threshold, float), value=join(lambda t: t.value[:, 0, 0], float))
+
+    def each(self, x) -> np.ndarray:
+        """The prediction of every tree."""
+        return _descend(*(self.arrays[name] for name in self.NAMES), np.ascontiguousarray(x, np.float32))
 
 
 def _predict(forest, x):
     """Mean and standard deviation over the trees."""
-    x = np.asarray(x, np.float32)
-    each = np.stack([tree.predict(x) for tree in forest.estimators_])
+    each = forest.each(np.asarray(x, np.float32))
     return each.mean(0), each.std(0)
 
 
@@ -119,15 +155,17 @@ class Similarity:
     """Whether a target resembles the sources: its distance to the nearest one, relative to the distances that are
     usual among the sources themselves."""
 
-    def __init__(self, vectors, limit: float = 1.5):
+    def __init__(self, vectors, limit: float = 1.5, usual: float | None = None):
         self.vectors = np.unique(np.asarray(vectors, float), axis=0)
         self.scale = self.vectors.std(0)
         self.used = self.scale > 1e-9
         self.limit = limit
-        z = self.vectors[:, self.used] / self.scale[self.used]
+        z = self._z = self.vectors[:, self.used] / self.scale[self.used]
+        if usual is not None:
+            self.usual = usual
+            return
         gaps = [np.partition(np.sqrt(((z - row) ** 2).mean(1)), 1)[1] for row in z] if len(z) > 1 else [0.0]
         self.usual = max(float(np.quantile(gaps, 0.95)), 1e-9)
-        self._z = z
 
     def novelty(self, target) -> float:
         """About 1 at the edge of the experience. A feature that never varied among the sources must not change."""
@@ -148,14 +186,68 @@ def vector(features: dict, without=MACHINE) -> list[float]:
     return [features[name] for name in NAMES if name not in without]
 
 
+def usable(run: dict) -> bool:
+    """Whether the models may learn from a run: one of ATFPM itself, whose result was not refuted."""
+    return run.get("algorithm") in (None, "atfpm") and run.get("validation") != "failed"
+
+
+class Stored:
+    """A model that can be written to a file and read again. ``FORESTS`` and ``SIMILAR`` name its parts."""
+
+    FORESTS: tuple = ()
+
+    def save(self, path, fingerprint: str) -> None:
+        """Write the model; ``fingerprint`` identifies the runs from which it was trained."""
+        arrays = {"fingerprint": np.array(fingerprint), "ready": np.array(self.ready)}
+        if self.ready:
+            arrays |= {"limit": np.array(self.similarity.limit), "vectors": self.similarity.vectors,
+                       "usual": np.array(self.similarity.usual)}
+            arrays |= {f"{part}.{name}": array for part in self.FORESTS for name, array in self.part(part).arrays.items()}
+        path = Path(path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        temporary = path.with_name(f"{path.stem}.{os.getpid()}.tmp.npz")
+        try:
+            np.savez(temporary, **arrays)
+            temporary.replace(path)
+        finally:
+            temporary.unlink(missing_ok=True)
+
+    @classmethod
+    def load(cls, path, fingerprint: str):
+        """The model in a file, or None if there is none or it was trained from other runs."""
+        try:
+            with np.load(path, allow_pickle=False) as file:
+                if str(file["fingerprint"]) != fingerprint:
+                    return None
+                model = cls.__new__(cls)
+                model.ready = bool(file["ready"])
+                if model.ready:
+                    model.similarity = Similarity(file["vectors"], float(file["limit"]), float(file["usual"]))
+                    model.restore({part: Forest(**{name: file[f"{part}.{name}"] for name in Forest.NAMES})
+                                   for part in cls.FORESTS})
+                return model
+        except (OSError, KeyError, ValueError, zipfile.BadZipFile):
+            return None
+
+
 # -- thresholds -----------------------------------------------------------------------------------------------------------
-class ThresholdTransfer:
+class ThresholdTransfer(Stored):
     """Predicts log10(1 + number of patterns) from the features of a task, minSup included."""
+
+    FORESTS = ("model",)
+
+    def part(self, name: str) -> Forest:
+        """A forest by its name."""
+        return self.model
+
+    def restore(self, forests: dict) -> None:
+        """Take over the forests of a file."""
+        self.model = forests["model"]
 
     def __init__(self, runs: list[dict], minTasks: int = 20):
         seen = {}
         for run in runs:
-            if run["patterns"] is not None and not run["features"]["coverage"]:
+            if usable(run) and run["patterns"] is not None and not run["features"]["coverage"]:
                 seen[run["task"]] = run
         self.ready = len(seen) >= minTasks
         if self.ready:
@@ -220,7 +312,7 @@ def searchThreshold(measure, low: int, high: int, bounds: tuple[float, float], g
 
 
 # -- execution settings ---------------------------------------------------------------------------------------------------
-class ExecutionTransfer:
+class ExecutionTransfer(Stored):
     """Predicts log(cost of a setting / cost of the reference setting) of a task; the cost is seconds or memory.
 
     The reference is one thread with the default settings. A ratio is transferred, since it depends much less on the
@@ -228,12 +320,22 @@ class ExecutionTransfer:
     """
 
     COSTS = ("seconds", "searchMemoryMB")
+    FORESTS = (*COSTS, "reference")
+
+    def part(self, name: str) -> Forest:
+        """A forest by its name."""
+        return self.seconds if name == "reference" else self.models[name]
+
+    def restore(self, forests: dict) -> None:
+        """Take over the forests of a file."""
+        self.reference, self._machine = reference(), self.similarity.vectors.shape[1]
+        self.models, self.seconds = {c: forests[c] for c in self.COSTS}, forests["reference"]
 
     def __init__(self, runs: list[dict], minTasks: int = 10):
         self.reference = reference()
         tasks: dict[str, list] = {}
         for run in runs:
-            if run["status"] in ("ok", "timeout", "memory"):
+            if usable(run) and run["status"] in ("ok", "timeout", "memory"):
                 tasks.setdefault(run["task"], []).append(run)
         x, y, vectors, groups, base = [], {c: [] for c in self.COSTS}, [], [], []
         for members in tasks.values():

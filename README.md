@@ -1,6 +1,6 @@
 # ATFPM
 
-**Agentic-AI Transfer Learning based Fuzzy Pattern Mining**
+**Agentic Transfer Learning based Fuzzy Pattern Mining**
 
 [![PyPI](https://img.shields.io/pypi/v/atfpm)](https://pypi.org/project/atfpm/)
 [![release](https://github.com/veenaRage/atfpm/actions/workflows/publish.yml/badge.svg)](https://github.com/veenaRage/atfpm/actions/workflows/publish.yml)
@@ -8,18 +8,30 @@
 [![licence: AGPL-3.0](https://img.shields.io/badge/licence-AGPL--3.0-blue)](https://github.com/veenaRage/atfpm/blob/main/LICENSE)
 
 ATFPM is a Python library that finds patterns in fuzzy data. In such data, an item belongs to a row only to a *degree* between 0 and 1: a
-PM2.5 reading of 28 µg/m³ can be *Medium* to the degree 0.75 and *High* to the degree 0.25. The name says what the library combines:
+PM2.5 reading of 52 µg/m³ can be *Unhealthy for sensitive groups* to the degree 0.78 and *Unhealthy* to the degree 0.22. The name says what the library combines:
 
 - **Fuzzy pattern mining.** One compiled, multithreaded search finds frequent, correlated, periodic, partially periodic,
   segment-periodic and georeferenced patterns, and a second one finds coverage patterns. The constraints of the first can be combined
   freely. Both replace the CPU programs for fuzzy data in [PAMI](https://github.com/UdayLab/PAMI).
-- **Agentic AI.** Agents turn a request in words into a mining task, plan it, run it within limits of time and memory, check the result
+- **Agentic.** Agents turn a request in words into a mining task, plan it, run it within limits of time and memory, check the result
   independently and explain it. A person approves the plan, and no language model is needed.
 - **Transfer learning.** The agents reuse what earlier datasets have taught: the membership functions, the threshold that gives a wanted
   number of patterns, and the fastest execution settings.
 
 [Website and notebooks](https://udayrage.github.io/FANTOM/) · [Changelog](https://github.com/veenaRage/atfpm/blob/main/CHANGELOG.md) · [Contributing](https://github.com/veenaRage/atfpm/blob/main/CONTRIBUTING.md) ·
 [Issues](https://github.com/veenaRage/atfpm/issues)
+
+![The framework of ATFPM: input, ten steps of the agents, mining engine, local knowledge, optional server and output](https://udayrage.github.io/FANTOM/multimedia/framework.jpg)
+
+## Choose your guide
+
+| You want to | Guide |
+|---|---|
+| use ATFPM on one computer, without a server | [Work alone](https://udayrage.github.io/FANTOM/solo.html) |
+| receive the pooled model of a server, and share your runs or not | [Use a server](https://udayrage.github.io/FANTOM/client.html), and [below](#sharing-what-was-learned) |
+| collect the runs of a group or of the public | [Run a server](https://udayrage.github.io/FANTOM/server.html), and [below](#sharing-what-was-learned) |
+| see how each algorithm works, in pictures and animations | [Algorithms](https://udayrage.github.io/FANTOM/algorithms.html) |
+| change ATFPM, or connect another program to it | [Develop](https://udayrage.github.io/FANTOM/developer.html) |
 
 ## Installation
 
@@ -30,6 +42,7 @@ Python 3.12 or later is needed, and Linux for the agents.
 | `pip install atfpm` | the mining core |
 | `pip install "atfpm[agent]"` | also the agents |
 | `pip install "atfpm[all]"` | also data frames, figures and maps |
+| `pip install "atfpm[server]"` | the agents and the transfer-learning server |
 
 The first call after an installation compiles the search, which takes about ten seconds; the compiled code is then kept.
 
@@ -93,6 +106,42 @@ parameter study.
 | Which nearby places behave alike at the same time? | `georeferenced` | [07](https://udayrage.github.io/FANTOM/notebooks/07_georeferenced_patterns.html) |
 | Which nearby places behave alike regularly? | `georeferencedPeriodic` | [08](https://udayrage.github.io/FANTOM/notebooks/08_georeferenced_periodic_patterns.html) |
 | Which few items reach many rows without repeating each other? | `coverage` | [09](https://udayrage.github.io/FANTOM/notebooks/09_coverage_patterns.html) |
+
+<details><summary>Pictures of all algorithms</summary>
+
+**Frequent patterns.** Which items occur together often? ([animation](https://udayrage.github.io/FANTOM/multimedia/frequent.gif))
+
+![Frequent patterns: Three stations over eight hours. The degree of {A, B} is the smaller of its two degrees, and the sum 3.7 reaches minSup = 3.](https://udayrage.github.io/FANTOM/multimedia/frequent.jpg)
+
+**Correlated patterns.** Which items belong together, also if they are rare? ([animation](https://udayrage.github.io/FANTOM/multimedia/correlated.gif))
+
+![Correlated patterns: {A, B} has the all-confidence 3.7 / 5 = 0.74 and is kept; {A, C} has 0.14 and is dropped.](https://udayrage.github.io/FANTOM/multimedia/correlated.jpg)
+
+**Periodic patterns.** Which items occur together regularly? ([animation](https://udayrage.github.io/FANTOM/multimedia/periodic.gif))
+
+![Periodic patterns: The gaps between the hours of {A, B} are 1, 2, 1 and 3; the longest, 3, is within maxPer = 3.](https://udayrage.github.io/FANTOM/multimedia/periodic.jpg)
+
+**Partially periodic patterns.** Which are regular for some time, even if absent for long at others? ([animation](https://udayrage.github.io/FANTOM/multimedia/partiallyPeriodic.gif))
+
+![Partially periodic patterns: Three of the four gaps of {A, B} are at most maxIAT = 2, which reaches minPS = 3; the longer one is tolerated.](https://udayrage.github.io/FANTOM/multimedia/partiallyPeriodic.jpg)
+
+**Segment-periodic patterns.** Which events happen at the same time of the day, day after day? ([animation](https://udayrage.github.io/FANTOM/multimedia/segmentPeriodic.gif))
+
+![Segment-periodic patterns: Station A is unhealthy in the first and the fourth hour of both segments, with the support 1.5.](https://udayrage.github.io/FANTOM/multimedia/segmentPeriodic.jpg)
+
+**Georeferenced patterns.** Which nearby places behave alike at the same time? ([animation](https://udayrage.github.io/FANTOM/multimedia/georeferenced.gif))
+
+![Georeferenced patterns: A and B are neighbours and form a pattern; C is too far away and is never combined with them.](https://udayrage.github.io/FANTOM/multimedia/georeferenced.jpg)
+
+**Georeferenced periodic patterns.** Which nearby places behave alike regularly? ([animation](https://udayrage.github.io/FANTOM/multimedia/georeferencedPeriodic.gif))
+
+![Georeferenced periodic patterns: The neighbours A and B have the support 3.7, and their longest gap is 3 hours.](https://udayrage.github.io/FANTOM/multimedia/georeferencedPeriodic.jpg)
+
+**Coverage patterns.** Which few items reach many rows without repeating each other? ([animation](https://udayrage.github.io/FANTOM/multimedia/coverage.gif))
+
+![Coverage patterns: A and C together cover 6.5 of 8 hours, and C repeats only 23% of its support in the hours of A.](https://udayrage.github.io/FANTOM/multimedia/coverage.jpg)
+
+</details>
 
 Three more notebooks explain [membership functions](https://udayrage.github.io/FANTOM/notebooks/01_membership_functions.html),
 [shorter results](https://udayrage.github.io/FANTOM/notebooks/10_fewer_and_better_patterns.html) (top-k, closed, maximal, rules) and
@@ -180,24 +229,40 @@ tuned for speed. Only execution settings, which cannot change the patterns, are 
 | `minSup` for a wanted number of patterns | a learned curve, corrected after every run by the error that the run reveals |
 | execution settings | a model of the earlier runs, plus a Gaussian process of its errors on the new dataset (Bayesian optimisation) |
 
-**What is stored.** Every run through the agents, trial runs included, becomes one record; a direct call of `atfpm.mine` stores nothing.
+**What is stored.** Every run through the agents, trial runs included, becomes one record with the same fields for all algorithms. A
+direct call of `atfpm.mine` stores nothing.
 
 | Field | Content |
 |---|---|
-| `family`, `parameters` | the kind of patterns, such as `periodic`, and its thresholds, such as `{"minSup": 0.05, "maxPer": 100}` |
-| `patterns`, `seconds`, `cpuSeconds`, `searchMemoryMB`, `status`, `digest` | what the run gave: the number of patterns, its cost, how it ended, and a checksum of the result |
-| `features` | 30 numbers that describe the data, the task and the computer; no rows and no labels |
-| `execution` | the seven execution settings |
-| `task`, `source`, `version`, `time`, `message` | checksums of the task and the database, and when and how it ran |
+| `features` | 30 numbers on the data, the task and the computer, such as rows, items, row length and its variation, density, item frequencies |
+| `hardware` | processor, cores, threads, clock, cache, memory, swap, GPU, operating system; no host name and no serial number |
+| `family`, `parameters`, `execution`, `limits` | the kind of patterns, its thresholds, the execution settings with the number of threads, the limits |
+| `chosenBy`, `recommended`, `accepted` | who chose each value (user, agent or experiment), what the agent recommended, and whether the user agreed |
+| `optional` | which optional features were on and which off, such as `periodicity`, `multithreading` or `galloping` |
+| `seconds`, `cpuSeconds`, `peakMemoryMB`, `searchMemoryMB`, `communicationMB`, `energyJoule` | the costs; energy only if the computer lets ATFPM read its counter |
+| `status`, `patterns`, `validation`, `digest` | success or kind of failure, number of patterns, verdict of the independent check, checksum of the result |
+| `task`, `source`, `user`, `algorithm`, `version`, `time`, `message` | checksums of the task and the database, and who ran it, when and how |
 
-| File | Content |
+| File in `~/.cache/atfpm` | Content |
 |---|---|
-| `~/.cache/atfpm/experience.sqlite` | your runs, in the table `runs` |
-| `atfpm/agent/experience.jsonl.gz` | the runs that come with the package; they have no `family` and `parameters` |
-| `~/.cache/atfpm/partitions.json` | the membership functions that a person gave or approved |
+| `experience.sqlite` | your runs, in the table `runs` |
+| `thresholds.npz`, `execution.npz` | the trained models |
+| `partitions.json` | the membership functions that a person gave or approved |
+| `shared.jsonl.gz` | the model of a server, if you use one: runs of other computers |
 
-The models learn from `features`, `execution`, `patterns`, `seconds` and `searchMemoryMB`. `family` and `parameters` are there for your
-own analyses: `agent.experience.runs()` returns all records.
+The runs that come with the package are in `atfpm/agent/experience.jsonl.gz`; they have only the features, the settings and the costs.
+
+The models learn from `features`, `execution`, `patterns`, `seconds` and `searchMemoryMB`. They leave out runs whose result was refuted,
+and a setting that you replaced is not proposed to you again for that database. The other fields are kept for your own analyses:
+`agent.experience.runs()` returns them.
+
+**Daily training and several users.** The models are renewed after new runs. `python -m atfpm.agent.train` does it for a whole group: it
+adds the files of other users (`--merge FILE ...`), exchanges runs with a server if there is one, trains, stores the models, and with
+`--check` tests on databases that are held out whether your runs improve the prediction. Users who set `ATFPM_HOME` to a common folder
+teach the same models at once.
+
+**Compare configurations.** `python -m atfpm.agent.collect a.txt b.txt --minSup 0.1 0.05 --workers 1 2 4 --output runs.csv` runs every
+database under every configuration and writes one row per run: the fields above, speedup, efficiency, and which one was the fastest.
 
 **Modes.** `agent.learn(...)` runs a task with many settings to gain experience, `agent.recommend(...)` stops before the
 full run, and `Policy(autonomy="full")` works without asking, within the limits.
@@ -205,6 +270,39 @@ full run, and `Policy(autonomy="full")` works without asking, within the limits.
 **Language model.** None is needed. `LocalProvider(url)` uses a local server, and `AnthropicProvider()` uses Claude. A model
 gets the request and aggregates, never rows; a remote one needs `Policy(allowRemote=True)`. A threshold that the request
 does not state is rejected, and so is an explanation with a number that was not computed.
+
+### Sharing what was learned
+
+A server pools the runs of its clients, and every client trains on the pool. Uploads and downloads are separate: with uploads off, the
+updated model still arrives.
+
+| Mode | Command | Upload | Download |
+|---|---|---|---|
+| share and receive | `python -m atfpm.agent.client mode bidirectional` | yes | yes |
+| only receive | `python -m atfpm.agent.client mode download-only` | no | yes |
+| only share | `python -m atfpm.agent.client mode upload-only` | yes | no |
+| alone | `python -m atfpm.agent.client mode isolated` | no | no |
+
+Before the first use, `python -m atfpm.agent.client connect https://atfpm.example.org` names the server and starts in the first mode.
+While connected, the agents upload after every experiment and download once a day. `python -m atfpm.agent.client preview --all` shows
+exactly what would be sent: the fields above without `user`, `time`, `message` and `digest`. Rows, labels, file names and patterns are
+never sent.
+`ATFPM_UPLOAD=off` or `DO_NOT_TRACK=1` in the environment also switches uploads off.
+
+**No public server exists yet**, so nothing is sent unless you connect to a server. Once a release names one, the agents will use it by
+default, after a notice that says how to switch it off.
+
+A server for a group, with a token that its clients also put into `ATFPM_SERVER_TOKEN`:
+
+```
+pip install "atfpm[server]"
+export ATFPM_SERVER_TOKEN=a-long-random-text
+python -m atfpm.agent.server --folder atfpm-data --host 0.0.0.0 --tls-cert cert.pem --tls-key key.pem
+```
+
+It encrypts every run in `atfpm-data/pool.sqlite`. Keep a copy of its key, `~/.config/atfpm/server.key`, in another place: without the key
+the runs are lost. The [server guide](https://udayrage.github.io/FANTOM/server.html) explains a server for everyone that runs continuously.
+Whether pooled runs of several users improve the recommendations has not been measured yet.
 
 ### Does the transfer help?
 
@@ -225,12 +323,12 @@ run faster than one fixed learned setting; its benefit is that it rarely makes a
 
 The averages count only searches in which both methods met the goal. The settings of the search, such as the similarity
 limit, were chosen while looking at these sources, so new data may give a smaller gain. The runtimes were measured on one shared
-computer with at most 4 threads, and most of the gain in runtime comes from the number of threads. Coverage
-patterns are not in the experience yet: there the agent uses defaults until it has runs of its own.
+computer with at most 4 threads, and most of the gain in runtime comes from the number of threads. The
+runs that come with the package hold no coverage patterns: there the agent uses defaults until it has runs of your own.
 The transfer of membership functions has been tested for correctness, but not for its benefit to users.
 
-**Not built:** federated learning, which should follow only after the central model is validated on more real data; energy
-measurement; GPU and distributed execution.
+**Future work:** secure federated aggregation, in which the runs themselves would stay with the clients and which should follow only
+after the central model is validated on more real data; GPU and distributed execution.
 
 ## Where PAMI's programs went
 
@@ -268,7 +366,7 @@ measurement; GPU and distributed execution.
 | `atfpm.fuzzify` | membership functions, and conversion of tables and files of quantities |
 | `atfpm.patterns` | the pattern families by question: `occurrence`, `time`, `space`, `cover` |
 | `atfpm.engine` | the two searches (co-occurrence, coverage), top-k, exact arithmetic, results |
-| `atfpm.agent` | the agents, transfer learning, validation, experience and command line |
+| `atfpm.agent` | the agents, transfer learning, validation, experience, the server and its clients, and command line |
 | `atfpm.baselines`, `atfpm.visualise` | methods for ablation studies; figures and maps |
 
 An early experiment is in `prototype/`; it is not part of the package.
@@ -291,6 +389,11 @@ Every push to `main` is released by `.github/workflows/publish.yml`: if the test
 from there and tried, and then goes to PyPI. The version is the `MAJOR.MINOR` of `pyproject.toml` followed by the number of
 commits, so it grows by itself. To release from your own computer, with your tokens in `~/.pypirc`, run `./release.sh`;
 `./release.sh --help` lists the options. The workflow needs the repository secrets `TEST_PYPI_API_TOKEN` and `PYPI_API_TOKEN`.
+
+## Feedback
+
+`python -m atfpm feedback` or the button "Give feedback" on the [website](https://udayrage.github.io/FANTOM/) opens a [form on GitHub](https://github.com/veenaRage/atfpm/issues/new?template=feedback.yml). Your answer is saved there
+as a public issue, and only after you press the button of the form. You need a GitHub account.
 
 ## Licence
 

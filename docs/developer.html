@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Develop · ATFPM</title>
+<meta name="description" content="How to change ATFPM, test it, and how the transfer-learning server and its clients talk to each other.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;700;800&amp;display=swap">
+<link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"></head><body>
+<nav><a href="index.html">ATFPM</a><a href="algorithms.html">Algorithms</a><a href="solo.html">Solo</a><a href="client.html">Client</a><a href="server.html">Server</a><a href="developer.html" aria-current="page">Developer</a><a href="index.html#notebooks">Notebooks</a><a href="https://github.com/veenaRage/atfpm">GitHub</a><a class="feedback" href="https://github.com/veenaRage/atfpm/issues/new?template=feedback.yml">Give feedback</a></nav>
+<main class="guide"><aside aria-label="On this page"><a href="#setup">Set up and test</a><a href="#protocol">Protocol of the server</a><a href="#public">Name a public server</a><a href="#other">Record another algorithm</a><a href="#pictures">Pictures</a><a href="#limits">What this is not</a></aside><div>
+<h1>Develop</h1>
+<p class="lead">For those who change ATFPM or connect another program to it.</p>
+<section id="setup"><h2>Set up and test</h2>
+<pre>git clone https://github.com/veenaRage/atfpm.git
+cd atfpm
+python -m venv .venv &amp;&amp; source .venv/bin/activate
+pip install -e ".[test]" ruff
+python -m pytest
+ruff check .</pre>
+<p><a href="https://github.com/veenaRage/atfpm/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a> lists what a change needs, and the <a href="https://github.com/veenaRage/atfpm#structure-of-the-package">README</a> describes the packages.</p>
+</section>
+<section id="protocol"><h2>Protocol of the server</h2>
+<div class="scroll"><table class="wide"><tr><th>Request</th><th>Answer</th></tr>
+<tr><td><code>GET /status</code></td><td>The number of runs, the version of the model, and whether uploads are accepted</td></tr>
+<tr><td><code>GET /model</code></td><td>The model: compressed JSON, one run per line. With <code>If-None-Match</code>, 304 if it has not changed</td></tr>
+<tr><td><code>POST /runs</code></td><td>Takes <code>{"runs": [...]}</code>, at most 2,000 runs and 16 MB; returns how many were stored, known and rejected</td></tr></table></div>
+<p>A private server expects <code>Authorization: Bearer</code> with the token. Both sides check every record with <code>valid</code> in <a href="https://github.com/veenaRage/atfpm/blob/main/atfpm/agent/sharing.py"><code>atfpm/agent/sharing.py</code></a>.</p>
+</section>
+<section id="public"><h2>Name a public server</h2>
+<p>The address that clients use by default is <code>DEFAULT</code> in <a href="https://github.com/veenaRage/atfpm/blob/main/atfpm/agent/client.py"><code>atfpm/agent/client.py</code></a>. It is <code>None</code> until a public server runs.</p>
+</section>
+<section id="other"><h2>Record another algorithm</h2>
+<p>Runs of a program outside ATFPM, such as a distributed one, can be kept beside your own, with its communication and energy. The models do not learn from them, because its settings mean something else.</p>
+<pre>from atfpm.agent.tools import updateLearningRepository
+
+updateLearningRepository(agent, database, "partiallyPeriodic",
+    {"minSup": 0.1, "maxIAT": 5, "minPS": 2},
+    {"partitions": 8, "workers": 4},
+    {"status": "ok", "patterns": 120, "seconds": 9.5,
+     "communicationMB": 310.0, "energyJoule": None},
+    algorithm="ADFP-growth", optional={"compression": True})</pre>
+</section>
+<section id="pictures"><h2>Pictures and animations</h2>
+<p>They are in <a href="https://github.com/veenaRage/atfpm/tree/main/docs/multimedia">docs/multimedia</a>. After a change of the library, draw them again with <code>python docs/multimedia/build.py</code>; their numbers come from running ATFPM.</p>
+</section>
+<section id="limits"><h2>What this is not</h2>
+<p>The server pools records of runs, and each client trains its own model on them. This is not federated learning; secure federated aggregation is future work. Whether pooled runs of several users improve the recommendations has not been measured yet.</p>
+</section>
+</div></main>
+<footer class="band"><p>ATFPM is free software under the AGPL-3.0 licence.</p><p><a href="https://github.com/veenaRage/atfpm">Source code</a> · <a href="https://github.com/veenaRage/atfpm/issues">Issues</a></p></footer>
+</body></html>

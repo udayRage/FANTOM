@@ -1,0 +1,309 @@
+"""The client of transfer learning: it shares facts about the runs with a server, and downloads the pooled model.
+
+    python -m atfpm.agent.client status                          the server, and whether uploads are on
+    python -m atfpm.agent.client preview                         show exactly what an upload would send
+    python -m atfpm.agent.client upload off                      share nothing any more; downloads still work
+    python -m atfpm.agent.client upload on                       share the runs from now on (--all: also the earlier ones)
+    python -m atfpm.agent.client connect https://server:8765     use another server (--download-only: without uploads)
+    python -m atfpm.agent.client mode upload-only                isolated, download-only, upload-only or bidirectional
+    python -m atfpm.agent.client sync                            upload if that is on, and download, now
+    python -m atfpm.agent.client download                        only fetch the newest model
+    python -m atfpm.agent.client disconnect                      work alone (--delete-model: also without the model)
+
+While a server is connected, the agents upload after every experiment, if that is on, and download once a day. Without a decision of the user, the server
+:data:`DEFAULT` is used, if there is one; a notice says so, and nothing is sent before the experiment after that notice.
+The environment variables ATFPM_UPLOAD=off, DO_NOT_TRACK=1 and CI switch all uploads off. A group with a token puts it into
+ATFPM_SERVER_TOKEN.
+"""
+
+import argparse
+import json
+import os
+import secrets
+import ssl
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+from atfpm.agent.experience import Experience, home
+from atfpm.agent.server import MOST, TOKEN, isLocal
+from atfpm.agent.sharing import LARGEST, MODEL, SETTINGS, anonymous, unpack, valid, writeSafely
+
+
+DEFAULT = None                                       # the address of the public server; None as long as there is none
+NOTICE = """ATFPM shares facts about your runs with {url}, so that everyone gets better recommendations: the size and
+shape of the data, thresholds, runtime, memory and hardware; never rows, labels, names or patterns. Nothing has been sent yet.
+See them with: python -m atfpm.agent.client preview      Switch it off with: python -m atfpm.agent.client upload off"""
+
+
+MODES = {                                            # mode -> (connected, upload, download)
+    "isolated": (False, False, False), "download-only": (True, False, True), "upload-only": (True, True, False),
+    "bidirectional": (True, True, True)}
+
+
+def uploadsForbidden() -> bool:
+    """Whether the environment switches uploads off."""
+    return (os.environ.get("ATFPM_UPLOAD", "").lower() in ("off", "0", "no", "false")
+            or os.environ.get("DO_NOT_TRACK", "0") not in ("", "0") or bool(os.environ.get("CI")))
+
+
+class ServerError(RuntimeError):
+    """The server could not be reached, or refused a request."""
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """A redirection could carry the token to another server."""
+
+    def redirect_request(self, *_):
+        return None
+
+
+class Client:
+    """The connection of a folder of ATFPM (by default ``~/.cache/atfpm``) to a server.
+
+    ``cafile`` is a certificate to be trusted besides the usual ones, such as that of a server with its own certificate.
+    """
+
+    def __init__(self, folder=None, timeout: float = 60, cafile: str | None = None):
+        self.folder, self.timeout = Path(folder) if folder else home(), timeout
+        self.experience = Experience(self.folder / "experience.sqlite")
+        path = self.folder / SETTINGS
+        self.settings = {"url": None, "connected": False, "upload": False, "download": True, "sentUpTo": 0, "salt": None, "model": None,
+                         "cafile": None, "decided": False, "pauseUntil": 0,
+                         "downloadAfter": 0} | (json.loads(path.read_text(encoding="utf-8")) if path.exists() else {})
+        if cafile:
+            self.settings["cafile"] = str(Path(cafile).resolve())
+
+    def _save(self, **changes):
+        self.settings |= changes
+        writeSafely(self.folder / SETTINGS, json.dumps(self.settings, indent=1).encode())
+
+    def _last(self) -> int:
+        return max((number for number, _ in self.experience.numbered()), default=0)
+
+    def _request(self, path: str, body: bytes | None = None, headers=None) -> tuple[int, bytes, str | None]:
+        if not self.settings["connected"]:
+            raise ServerError("not connected to a server")
+        headers = dict(headers or {})
+        if token := os.environ.get(TOKEN):
+            headers["Authorization"] = f"Bearer {token}"
+        if body is not None:
+            headers["Content-Type"] = "application/json"
+        url = self.settings["url"]
+        try:
+            context = ssl.create_default_context()
+            if self.settings["cafile"]:
+                context.load_verify_locations(self.settings["cafile"])
+            opener = urllib.request.build_opener(_NoRedirect, urllib.request.HTTPSHandler(context=context))
+            with opener.open(urllib.request.Request(url + path, body, headers), timeout=self.timeout) as reply:
+                data = reply.read(LARGEST + 1)
+                if len(data) > LARGEST:
+                    raise ServerError("the answer is too large")
+                return reply.status, data, reply.headers.get("ETag")
+        except urllib.error.HTTPError as error:
+            if error.code == 304:
+                return 304, b"", error.headers.get("ETag")
+            try:
+                reason = json.loads(error.read(10_000))["error"]
+            except (ValueError, KeyError, TypeError, OSError):
+                reason = error.reason
+            raise ServerError(f"{url} answered {error.code}: {reason}") from error
+        except OSError as error:
+            raise ServerError(f"{url} cannot be reached: {error}") from error
+
+    def connect(self, url: str, insecure: bool = False, upload: bool = True, download: bool = True) -> None:
+        """Use a server. Runs that were made before are not sent (see :meth:`allowUpload`)."""
+        parts = urllib.parse.urlsplit(url)
+        if parts.scheme not in ("http", "https") or not parts.hostname or parts.username or parts.query or parts.fragment:
+            raise ValueError(f"{url!r} must look like https://server:8765")
+        if parts.scheme == "http" and not isLocal(parts.hostname) and not insecure:
+            raise ValueError("http would send the token and the runs unencrypted; use https, or allow it with --insecure")
+        url = url.rstrip("/")
+        if url != self.settings["url"]:              # another server: another identity, and not the model of the old one
+            (self.folder / MODEL).unlink(missing_ok=True)
+            self.settings |= {"salt": secrets.token_hex(32), "model": None}
+        self._save(url=url, connected=True, upload=upload, download=download, sentUpTo=self._last(), decided=True, pauseUntil=0,
+                   downloadAfter=0)
+
+    def disconnect(self, deleteModel: bool = False) -> None:
+        """Work alone. The downloaded model stays in use unless it is deleted."""
+        if deleteModel:
+            (self.folder / MODEL).unlink(missing_ok=True)
+            self.settings["model"] = None
+        self._save(connected=False, upload=False, decided=True)
+
+    @property
+    def mode(self) -> str:
+        """The name of the present mode, one of :data:`MODES`."""
+        if not self.settings["connected"]:
+            return "isolated"
+        found = self.settings["upload"], self.settings["download"]
+        return next((name for name, (_, *both) in MODES.items() if tuple(both) == found and name != "isolated"), "connected")
+
+    def setMode(self, mode: str) -> None:
+        """Change to one of :data:`MODES`. All but ``isolated`` need a server to which :meth:`connect` was used before."""
+        connected, upload, download = MODES[mode]
+        if not connected:
+            return self.disconnect()
+        if not self.settings["url"]:
+            raise ServerError("connect to a server first")
+        sent = {} if upload and self.settings["upload"] else {"sentUpTo": self._last()}
+        self._save(connected=True, upload=upload, download=download, decided=True, pauseUntil=0, downloadAfter=0,
+                   **sent)
+
+    def allowUpload(self, on: bool, earlier: bool = False) -> None:
+        """Switch uploads on or off. Runs that were made while they were off are only sent with ``earlier``."""
+        if on and not self.settings["connected"]:
+            raise ServerError("connect to a server first")
+        changes = {"upload": on, "decided": True}
+        if on and earlier:
+            changes["sentUpTo"] = 0
+        elif on and not self.settings["upload"]:
+            changes["sentUpTo"] = self._last()
+        self._save(**changes)
+
+    def pending(self, earlier: bool = False) -> list[tuple[int, dict]]:
+        """The number and the anonymous record of every run that an upload would send."""
+        salt = self.settings["salt"] or "preview"
+        start = 0 if earlier or not self.settings["upload"] else self.settings["sentUpTo"]
+        records = [(number, anonymous(run, salt)) for number, run in self.experience.numbered(start)]
+        return [(number, record) for number, record in records if valid(record)]
+
+    def upload(self) -> int:
+        """Send the new runs and return how many the server stored. Nothing is sent while uploads are off."""
+        if not self.settings["upload"] or uploadsForbidden():
+            return 0
+        runs, stored = self.pending(), 0
+        for first in range(0, len(runs), MOST):
+            part = runs[first:first + MOST]
+            _, reply, _ = self._request("/runs", json.dumps({"runs": [record for _, record in part]}).encode())
+            stored += json.loads(reply)["stored"]
+            self._save(sentUpTo=part[-1][0])
+        return stored
+
+    def download(self) -> int | None:
+        """Fetch the model and return its number of runs, or None if it has not changed. It sends no runs."""
+        path = self.folder / MODEL
+        known = {"If-None-Match": self.settings["model"]} if self.settings["model"] and path.exists() else {}
+        status, data, version = self._request("/model", headers=known)
+        if status == 304:
+            return None
+        try:
+            size = len(unpack(data))
+        except (OSError, EOFError, ValueError) as error:
+            raise ServerError(f"the model is damaged, and the earlier one stays in use: {error}") from error
+        writeSafely(path, data)
+        self._save(model=version)
+        return size
+
+    def sync(self) -> tuple[int, int | None]:
+        """:meth:`upload` and then :meth:`download`, each only if the mode allows it."""
+        return self.upload(), self.download() if self.settings["download"] else None
+
+    def afterExperiment(self) -> bool:
+        """What the agents do after every experiment; returns whether there is a new model. It never raises."""
+        try:
+            if not self.settings["decided"] and not self.settings["connected"]:
+                if DEFAULT and not uploadsForbidden():
+                    self.connect(DEFAULT)
+                    self._save(decided=False)        # the user has not chosen it
+                    print(NOTICE.format(url=DEFAULT), file=sys.stderr)
+                return False
+            if not self.settings["connected"] or time.time() < self.settings["pauseUntil"]:
+                return False
+            self.upload()
+            if not self.settings["download"] or time.time() < self.settings["downloadAfter"]:
+                return False
+            new = self.download() is not None
+            self._save(downloadAfter=time.time() + 86400)
+            return new
+        except Exception:                            # noqa: BLE001 - an experiment does not depend on a server
+            try:
+                self._save(pauseUntil=time.time() + 3600)
+            except OSError:
+                pass
+            return False
+
+    def status(self) -> dict:
+        """The settings and, if the server answers, what it holds."""
+        found = {name: self.settings[name] for name in ("url", "connected", "upload", "download", "model")}
+        if uploadsForbidden():
+            found["upload"] = "off, because of the environment"
+        found = {"mode": self.mode} | found
+        found["toBeSent"] = len(self.pending()) if self.settings["upload"] else 0
+        if self.settings["connected"]:
+            try:
+                found["server"] = json.loads(self._request("/status")[1])
+            except (ServerError, ValueError) as error:
+                found["server"] = str(error)
+        return found
+
+
+def main(arguments=None) -> int:
+    """Run the command line and return its exit status."""
+    parser = argparse.ArgumentParser(prog="python -m atfpm.agent.client", description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    commands = parser.add_subparsers(dest="command", required=True)
+    connect = commands.add_parser("connect", help="use a server")
+    connect.add_argument("url")
+    only = connect.add_mutually_exclusive_group()
+    only.add_argument("--download-only", action="store_true", help="fetch the model, but send nothing")
+    only.add_argument("--upload-only", action="store_true", help="send runs, but fetch nothing")
+    connect.add_argument("--insecure", action="store_true", help="allow http to another computer, unencrypted")
+    connect.add_argument("--cafile", metavar="FILE", help="certificate of a server that made its own")
+    commands.add_parser("download", help="fetch the newest model; never sends runs")
+    preview = commands.add_parser("preview", help="show what an upload would send")
+    preview.add_argument("--all", action="store_true", help="every run, not only those that wait")
+    upload = commands.add_parser("upload", help="switch uploads on or off")
+    upload.add_argument("switch", choices=("on", "off"))
+    upload.add_argument("--all", action="store_true", help="with on: also the runs made before")
+    mode = commands.add_parser("mode", help="show or change the mode")
+    mode.add_argument("mode", nargs="?", choices=list(MODES))
+    commands.add_parser("sync", help="upload if that is on, then download")
+    commands.add_parser("status")
+    disconnect = commands.add_parser("disconnect", help="work alone again")
+    disconnect.add_argument("--delete-model", action="store_true", help="also stop using the downloaded model")
+    options = parser.parse_args(arguments)
+    try:
+        client = Client(cafile=getattr(options, "cafile", None))
+        if options.command == "connect":
+            client.connect(options.url, options.insecure, not options.download_only, not options.upload_only)
+            print(f"connected to {client.settings['url']}; uploads are " + ("off" if options.download_only else
+                  "on for the runs from now on; switch them off with: python -m atfpm.agent.client upload off"))
+        elif options.command == "mode":
+            if options.mode:
+                client.setMode(options.mode)
+            print(client.mode)
+        elif options.command == "preview":
+            for _, record in client.pending(options.all):
+                print(json.dumps(record))
+        elif options.command == "upload":
+            client.allowUpload(options.switch == "on", options.all)
+            print(f"uploads are on; {len(client.pending())} runs wait for the next sync" if options.switch == "on" else
+                  "uploads are off; " + ("downloads still work" if client.settings["download"] else "downloads are off, too"))
+        elif options.command in ("download", "sync"):
+            if options.command == "sync":
+                print(f"uploaded {client.upload()} new runs" if client.settings["upload"] and not uploadsForbidden()
+                      else "uploads are off: nothing was sent")
+            if options.command == "sync" and not client.settings["download"]:
+                print("downloads are off")
+                return 0
+            size = client.download()
+            print("the model is up to date" if size is None else f"downloaded a model of {size} runs")
+        elif options.command == "status":
+            for name, value in client.status().items():
+                print(f"{name:10} {value}")
+        else:
+            client.disconnect(options.delete_model)
+            print("disconnected; the downloaded model " + ("was deleted" if options.delete_model else "stays in use"))
+    except (ServerError, ValueError, OSError) as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

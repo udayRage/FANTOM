@@ -1,47 +1,72 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-<title>ATFPM: pattern mining for fuzzy data</title>
+<title>ATFPM: Agentic Transfer Learning based Fuzzy Pattern Mining</title>
 <meta name="description" content="ATFPM finds patterns in fuzzy datasets with one compiled search, and with agents that plan, tune, run and check the experiment.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;700;800&amp;display=swap">
 <link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"></head><body>
-<nav><a href="index.html">ATFPM</a><a href="#start">Get started</a><a href="#notebooks">Notebooks</a><a href="#agents">Agents</a><a href="#parameters">Parameters</a><a href="https://github.com/veenaRage/atfpm">GitHub</a></nav>
+<nav><a href="index.html">ATFPM</a><a href="algorithms.html">Algorithms</a><a href="solo.html">Solo</a><a href="client.html">Client</a><a href="server.html">Server</a><a href="developer.html">Developer</a><a href="index.html#notebooks">Notebooks</a><a href="https://github.com/veenaRage/atfpm">GitHub</a><a class="feedback" href="https://github.com/veenaRage/atfpm/issues/new?template=feedback.yml">Give feedback</a></nav>
 <main>
 <section class="hero">
-<div class="say"><h1>Pattern mining for fuzzy data</h1>
-<p>ATFPM stands for Agentic-AI Transfer Learning based Fuzzy Pattern Mining. It finds items that occur together often, regularly, near each other, or across many rows, when each item belongs to a row only to a degree.</p>
+<div class="say"><h1>ATFPM: Agentic Transfer Learning based Fuzzy Pattern Mining</h1>
+<p>ATFPM finds patterns in fuzzy data: items that occur together often, regularly, near each other, or across many rows, when each item belongs to a row only to a degree.</p>
 <p>One compiled, multithreaded search replaces the CPU programs for fuzzy data in <a href="https://github.com/UdayLab/PAMI">PAMI</a>, and its constraints can be combined. Agents plan, tune, run and check an experiment.</p>
 <a class="go" href="#start">Get started</a><a href="#notebooks">See the notebooks</a></div>
 <div class="show">
-<svg viewBox="0 0 560 270" role="img" aria-label="Membership functions of Low, Medium and High over a PM2.5 reading">
-<g fill="none" stroke="currentColor" stroke-width="3"><path d="M30 50H150L230 230"/><path d="M150 230L230 50H270L430 230"/><path d="M270 230L430 50H530"/></g>
-<path d="M30 230H530" stroke="currentColor"/>
-<g fill="currentColor" font-size="17" font-weight="700" text-anchor="middle"><text x="90" y="38">Low</text><text x="250" y="38">Medium</text><text x="480" y="38">High</text></g>
-<g fill="currentColor" font-size="14" text-anchor="middle"><text x="30" y="252">0</text><text x="150" y="252">12</text><text x="230" y="252">20</text><text x="270" y="252">24</text><text x="430" y="252">40</text><text x="530" y="252">50</text></g>
-<path id="mark" d="M310 50V230" stroke="var(--mark)" stroke-width="4"/></svg>
-<label for="value">PM2.5 reading: <output id="read" for="value">28</output> µg/m³</label>
-<input id="value" type="range" min="0" max="50" value="28">
-<div class="bars" id="bars"><span>Low</span><i style="width:0%"></i><b>0.00</b><span>Medium</span><i style="width:75%"></i><b>0.75</b><span>High</span><i style="width:25%"></i><b>0.25</b></div>
-<p class="note">Move the reading: it passes gradually from one term to the next, and its degrees sum to 1. The boundaries here are only an example.</p>
+<svg viewBox="0 0 570 228" role="img" aria-label="Membership functions of the six PM2.5 air quality categories, from Good to Hazardous">
+<g fill-opacity=".55" stroke="currentColor" stroke-width="1.5"><path fill="#00a65a" d="M30 200L30 50L86.7 50L115 125L124.7 200L124.7 200Z"/><path fill="#f2c500" d="M86.7 200L86.7 200L115 125L124.7 50L180.7 50L200 125L225.5 200L225.5 200Z"/><path fill="#ff7e00" d="M180.7 200L180.7 200L200 125L225.5 50L259.5 50L285 125L292.3 200L292.3 200Z"/><path fill="#e3001b" d="M259.5 200L259.5 200L285 125L292.3 50L351.8 50L370 125L382.8 200L382.8 200Z"/><path fill="#8f3f97" d="M351.8 200L351.8 200L370 125L382.8 50L433.8 50L455 125L476.2 200L476.2 200Z"/><path fill="#7e0023" d="M433.8 200L433.8 200L455 125L476.2 50L540 50L540 200Z"/></g>
+<g class="names" fill="currentColor" font-size="12" font-weight="700" text-anchor="middle"><text x="72.5" y="42">Good</text><text x="157.5" y="42">Moderate</text><text x="242.5" y="29">Unhealthy for</text><text x="242.5" y="42">sensitive groups</text><text x="327.5" y="42">Unhealthy</text><text x="412.5" y="29">Very</text><text x="412.5" y="42">unhealthy</text><text x="497.5" y="42">Hazardous</text></g>
+<g class="ticks" fill="currentColor" font-size="13" text-anchor="middle"><text x="30" y="220">0</text><text x="115" y="220">9</text><text x="200" y="220">35.4</text><text x="285" y="220">55.4</text><text x="370" y="220">125.4</text><text x="455" y="220">225.4</text><text x="540" y="220">325.4</text></g>
+<path id="mark" d="M270.5 46V204" stroke="currentColor" stroke-width="4"/></svg>
+<label for="value">PM2.5 reading: <output id="read" for="value">52.0</output> µg/m³</label>
+<input id="value" type="range" min="0" max="600" value="283" aria-valuetext="52.0 µg/m³">
+<div class="bars" id="bars"><span>Good</span><i style="width:0%;background:#00a65a"></i><b>0.00</b><span>Moderate</span><i style="width:0%;background:#f2c500"></i><b>0.00</b><span>Unhealthy for sensitive groups</span><i style="width:78%;background:#ff7e00"></i><b>0.78</b><span>Unhealthy</span><i style="width:22%;background:#e3001b"></i><b>0.22</b><span>Very unhealthy</span><i style="width:0%;background:#8f3f97"></i><b>0.00</b><span>Hazardous</span><i style="width:0%;background:#7e0023"></i><b>0.00</b></div>
+<p class="note">Move the reading: it passes gradually from one category to the next, and its degrees sum to 1. The limits between the categories are those of the <a href="https://aqs.epa.gov/aqsweb/documents/codetables/aqi_breakpoints.html">US EPA air quality index</a> for 24-hour PM2.5. How wide the transitions are is only an example. Every category is drawn equally wide.</p>
 </div></section>
 
-<section class="band" id="start"><h2>Get started</h2><div class="two"><div>
+<section class="band" id="users"><h2>Choose your guide</h2>
+<div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))">
+<div><a href="solo.html">Work alone</a><p>Install ATFPM and use it on one computer, without a server.</p></div>
+<div><a href="client.html">Use a server</a><p>Receive the pooled model, and decide whether to share your runs.</p></div>
+<div><a href="server.html">Run a server</a><p>Collect the runs of a group or of the public in an encrypted file.</p></div>
+<div><a href="developer.html">Develop</a><p>Change ATFPM, or connect another program to it.</p></div>
+</div></section>
+
+<section class="band" id="framework" style="padding-top:0"><h2>How it fits together</h2>
+<a href="multimedia/framework.jpg"><img src="multimedia/framework.jpg" width="2400" height="1695" loading="lazy" alt="The framework: input goes to ten steps, from profiling the data over your approval to learning from the run. The agents use the mining engine and the knowledge on this computer, which can exchange runs and a model with an optional server. The output is patterns, a report, a certificate and the optional features that were on."></a>
+<p style="margin-top:16px"><a href="algorithms.html">See how each algorithm works</a></p></section>
+
+<section class="band" id="start" style="padding-top:0"><h2>Get started</h2><div class="two"><div>
 <p>ATFPM needs Python 3.12 or later. The first call after an installation compiles the search, which takes about ten seconds.</p>
 <pre>pip install "atfpm[all]"</pre>
 <p>Prepare a text file with one row per line: the labels, a colon, and their degrees, separated by tabs. The <a href="https://github.com/veenaRage/atfpm#input-files">README</a> describes the format. In a terminal, describe a database and its parameters, then mine it:</p>
 <pre>python -m atfpm database.txt
 python -m atfpm database.txt --minSup 0.1 --maxPer 24</pre></div><div>
+<p>The categories of the figure above turn PM2.5 readings into fuzzy data:</p>
+<pre>import atfpm
+
+categories = atfpm.Partition(
+    terms=("Good", "Moderate", "Sensitive",
+           "Unhealthy", "VeryUnhealthy", "Hazardous"),
+    bounds=(9, 35.4, 55.4, 125.4, 225.4),
+    widths=(3, 6, 6, 15, 25))
+database = atfpm.fuzzifyTable(
+    {"station A": [8, 30, 60, 58],
+     "station B": [7, 33, 57, 70]},
+    categories, stamps=[1, 2, 3, 4])
+print(atfpm.mine(database, minSup=1).top(3))</pre>
+<p>If the degrees are known already, give them directly:</p>
 <pre>import atfpm
 
 database = atfpm.FuzzyDatabase.fromRows(
-    [["PM2.5.High", "NO2.High"],
-     ["PM2.5.High", "NO2.Low"],
-     ["PM2.5.High", "NO2.High"]],
+    [["PM2.5.Unhealthy", "NO2.Unhealthy"],
+     ["PM2.5.Unhealthy", "NO2.Moderate"],
+     ["PM2.5.Unhealthy", "NO2.Unhealthy"]],
     [[0.8, 0.6], [0.5, 1.0], [0.9, 0.7]],
     stamps=[1, 2, 4])
 
 patterns = atfpm.mine(database, minSup=1, maxPer=3)
 print(patterns.top(3))</pre>
-<p>The degree of a pattern in a row is the smallest degree of its labels, and its support is the sum over the rows. Here <code>{PM2.5.High, NO2.High}</code> has the support 0.6 + 0.7 = 1.3.</p></div></div></section>
+<p>The degree of a pattern in a row is the smallest degree of its labels, and its support is the sum over the rows. Here <code>{PM2.5.Unhealthy, NO2.Unhealthy}</code> has the support 0.6 + 0.7 = 1.3.</p></div></div></section>
 
 <section class="band pinkband" id="notebooks"><h2>One notebook for each question</h2>
 <p>Each has a small example that can be checked by hand, or real data, or both, with the results shown.</p>
@@ -91,9 +116,10 @@ print(result.summary())</pre></div><div>
 </main>
 <footer class="band"><p>ATFPM is free software under the AGPL-3.0 licence.</p><p><a href="https://github.com/veenaRage/atfpm">Source code</a> · <a href="https://u-aizu.ac.jp/~udayrage/download.html">Datasets</a> · <a href="https://github.com/UdayLab/PAMI">PAMI</a></p></footer>
 <script>{
-const v=document.getElementById('value'),up=(x,a,b)=>Math.min(1,Math.max(0,(x-a)/(b-a)));
-const draw=()=>{const x=+v.value,a=up(x,12,20),b=up(x,24,40),d=[1-a,a-b,b];
-document.getElementById('read').textContent=x;document.getElementById('mark').setAttribute('d',`M${30+10*x} 50V230`);
+const at=id=>document.getElementById(id),v=at('value'),limit=[0, 9, 35.4, 55.4, 125.4, 225.4, 325.4],width=[3, 6, 6, 15, 25];
+const up=(x,k)=>k<0?1:k>4?0:Math.min(1,Math.max(0,(x-limit[k+1]+width[k])/(2*width[k])));
+const draw=()=>{const q=+v.value,i=Math.min(5,Math.floor(q/100)),x=limit[i]+(q/100-i)*(limit[i+1]-limit[i]),d=limit.slice(1).map((_,t)=>up(x,t-1)-up(x,t));
+at('read').textContent=x.toFixed(1);v.setAttribute('aria-valuetext',x.toFixed(1)+' µg/m³');at('mark').setAttribute('d',`M${30+.85*q} 46V204`);
 document.querySelectorAll('#bars i').forEach((e,k)=>e.style.width=100*d[k]+'%');document.querySelectorAll('#bars b').forEach((e,k)=>e.textContent=d[k].toFixed(2))};
 v.addEventListener('input',draw);draw()}</script>
 </body></html>

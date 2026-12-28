@@ -1,4 +1,4 @@
-:root{color-scheme:light dark;--bg:light-dark(#fff,#04140d);--ink:light-dark(#0a1511,#eaf5ef);--soft:light-dark(#48564f,#a9bdb3);--line:light-dark(#d5ddd9,#234336);--main:light-dark(#00a86b,#007a4e);--link:light-dark(#00734a,#4fdba4);--pink:light-dark(#ffd6e0,#4a1f2c);--mark:light-dark(#c4003d,#ff8fab);--code:light-dark(#f3f6f4,#0b2218)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#04140d);--ink:light-dark(#0a1511,#eaf5ef);--soft:light-dark(#48564f,#a9bdb3);--line:light-dark(#d5ddd9,#234336);--main:light-dark(#00a86b,#007a4e);--link:light-dark(#00734a,#4fdba4);--pink:light-dark(#ffd6e0,#4a1f2c);--code:light-dark(#f3f6f4,#0b2218)}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:24px}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
@@ -13,15 +13,23 @@ code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}p code
 .scroll{overflow-x:auto;margin-bottom:20px}table{border-collapse:collapse;font-size:15px}.wide{width:100%}
 th,td{text-align:left;vertical-align:top;padding:10px 16px 10px 0;border-bottom:1px solid var(--line)}
 .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);background:var(--main);color:#fff}
-.hero .say{padding:clamp(32px,5vw,72px) max(5vw,16px)}.hero .show{background:var(--pink);color:var(--ink);padding:clamp(24px,3vw,48px)}
+.hero .say{padding:clamp(32px,5vw,72px) max(5vw,16px)}.hero .show{background:var(--code);color:var(--ink);padding:clamp(24px,3vw,48px)}
 .say{background:light-dark(#007a4e,#00593a)}.say a{color:#fff}.say .go{display:inline-block;background:#fff;color:#04140d;padding:12px 20px;font-weight:700;text-decoration:none;margin:8px 16px 0 0}
 svg{display:block;width:100%;height:auto}input[type=range]{width:100%;height:44px;accent-color:#007a4e}label{font-weight:700}
-.bars{display:grid;grid-template-columns:auto 1fr 3em;gap:8px 14px;align-items:center}.bars i{display:block;height:20px;background:light-dark(#007a4e,#4fdba4)}
+.bars{display:grid;grid-template-columns:auto 1fr 3em;gap:6px 14px;align-items:center}.bars i{display:block;height:16px}
+@media(max-width:600px){.names{display:none}.ticks{font-size:18px}.bars{grid-template-columns:8.5em 1fr 3em;line-height:1.25}}
 .note{font-size:14px;color:var(--soft)}.show .note{color:inherit;margin:16px 0 0}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:28px 40px}.cards p{margin:0}.cards a{font-weight:700;font-size:19px}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:32px 56px}
 .pinkband{background:var(--pink)}.pinkband a{color:inherit}.pinkband th,.pinkband td{border-color:light-dark(#e2a9b8,#7c4354)}
 footer{background:light-dark(#04140d,#010805);color:#eaf5ef}footer a{color:#4fdba4}footer p{margin:0 0 6px}
+nav [aria-current]{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:3px}
+.guide{display:grid;grid-template-columns:220px minmax(0,1fr);gap:56px;max-width:1240px;margin:auto;padding:clamp(24px,4vw,56px) max(5vw,16px) 64px}
+.guide aside{position:sticky;top:24px;align-self:start;display:grid;gap:4px}.guide aside a{padding:8px 0;color:inherit}
+.guide section{margin-top:48px}.guide h2{font-size:28px}.lead{font-size:20px}.guide li{max-width:68ch;margin-bottom:8px}.guide .scroll td code{white-space:nowrap}
+@media(max-width:820px){.guide{grid-template-columns:minmax(0,1fr);gap:24px}.guide aside{position:static;padding-bottom:16px;border-bottom:1px solid var(--line)}}
+nav .feedback{border:2px solid currentColor;padding:6px 14px}
+.guide img{display:block;background:#fff;margin-bottom:16px}.guide h3{margin-top:24px}details{margin-bottom:16px}summary{cursor:pointer;font-weight:700;padding:10px 0;color:var(--link)}
 /* notebooks */
 .book{max-width:1000px;margin:auto;padding:24px max(5vw,16px) 64px}.book h2{margin-top:44px;font-size:28px}
 .book .jp-RenderedHTMLCommon,.book .output_html,.book .jp-RenderedText,.book .highlight{overflow-x:auto}.book table{margin:12px 0 16px;border:0}.book th,.book td{border-width:0 0 1px}

@@ -39,10 +39,11 @@ class Rule(NamedTuple):
 
 
 class PatternSet:
-    """Patterns with their measures. It is iterable, has a length, and ``result["a.Low", "b.High"]`` finds a pattern."""
+    """Patterns with their measures. It is iterable, has a length, and ``result["a.Low", "b.High"]`` finds a pattern.
+    ``optional`` tells which optional features of the search were on."""
 
-    def __init__(self, names, parent, label, measures, rows, runtime, valid=None):
-        self.rows, self.runtime = rows, runtime
+    def __init__(self, names, parent, label, measures, rows, runtime, valid=None, optional=None):
+        self.rows, self.runtime, self.optional = rows, runtime, optional or {}
         self._names, self._parent, self._label = names, parent, label
         self._records = np.arange(len(parent)) if valid is None else np.flatnonzero(valid)
         if "allConf" in measures:
