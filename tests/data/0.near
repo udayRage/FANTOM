@@ -1,0 +1,8 @@
+i0	i2	i4	i6
+i1	i2	i7
+i2	i0	i1	i3	i4	i6
+i3	i2	i5
+i4	i0	i2	i5
+i5	i3	i4
+i6	i0	i2	i7
+i7	i1	i6

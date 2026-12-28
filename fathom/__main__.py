@@ -1,0 +1,56 @@
+"""python -m fathom database.txt [--minSup 0.1 ...]; without --minSup it describes the database and its parameters."""
+
+import argparse
+import sys
+
+from fathom import FuzzyDatabase, Neighbours, mine, mineTopK, parameters
+
+
+def number(text: str) -> int | float:
+    return float(text) if set(text) & set(".eE") else int(text)
+
+
+def main(arguments=None) -> int:
+    parser = argparse.ArgumentParser(prog="python -m fathom", description="Mine patterns in a fuzzy database.")
+    parser.add_argument("database")
+    parser.add_argument("--sep", default="\t")
+    for name in ("minSup", "minPS"):
+        parser.add_argument(f"--{name}", type=number)
+    parser.add_argument("--minAllConf", type=float)
+    for name in ("maxPer", "maxIAT", "termsPerItem", "maxLength", "workers"):
+        parser.add_argument(f"--{name}", type=int)
+    parser.add_argument("--timeout", type=float)
+    parser.add_argument("--neighbours", metavar="FILE")
+    parser.add_argument("--top", type=int, metavar="K", help="the K strongest patterns, instead of --minSup")
+    parser.add_argument("--minLength", type=int, default=1, help="with --top: only patterns with at least so many labels")
+    parser.add_argument("--output", metavar="FILE", help="file for the patterns; by default the top ten are printed")
+    options = vars(parser.parse_args(arguments))
+    path, sep, output = options.pop("database"), options.pop("sep"), options.pop("output")
+    try:
+        database = FuzzyDatabase.fromFile(path, sep)
+        print(database)
+        top, minLength = options.pop("top"), options.pop("minLength")
+        if top and options["minSup"] is not None:
+            raise ValueError("--top and --minSup exclude each other")
+        if options["minSup"] is None and not top:
+            for parameter in parameters(database):
+                print(f"{parameter.name:15} {parameter.status:12} {parameter.reason}")
+            return 0
+        if options["neighbours"]:
+            options["neighbours"] = Neighbours.fromFile(options["neighbours"], sep)
+        minSup = options.pop("minSup")
+        found = mineTopK(database, top, minLength=minLength, **options) if top else mine(database, minSup, **options)
+    except (OSError, ValueError, RuntimeError) as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 1
+    print(found)
+    if output:
+        found.save(output, sep)
+    else:
+        for labels, measures in found.top(10):
+            print("  ".join(labels), measures)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

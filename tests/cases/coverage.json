@@ -1,0 +1,509 @@
+[
+ {
+  "case": "labels that cover much and overlap little",
+  "database": [
+   "PM.High\tNO2.High\tWind.Low:0.8\t0.6\t0.9",
+   "PM.High\tPM.Low\tNO2.High\tWind.Low:0.7\t0.3\t0.5\t1",
+   "PM.Low\tNO2.Low\tWind.High:1\t0.8\t0.7",
+   "PM.High\tNO2.High\tNO2.Low\tWind.Low:0.9\t0.4\t0.6\t0.2",
+   "PM.High\tNO2.High\tWind.High:0.5\t0.5\t0.5",
+   "PM.Low\tNO2.High\tWind.Low:0.6\t0.1\t0.8"
+  ],
+  "parameters": {
+   "minRF": 0.1,
+   "minCS": 0.6,
+   "maxOR": 0.3
+  },
+  "expected": [
+   {
+    "pattern": [
+     "NO2.High",
+     "PM.Low"
+    ],
+    "coverage": 3.6
+   },
+   {
+    "pattern": [
+     "NO2.Low",
+     "Wind.Low"
+    ],
+    "coverage": 4.1
+   },
+   {
+    "pattern": [
+     "PM.High",
+     "PM.Low"
+    ],
+    "coverage": 4.5
+   },
+   {
+    "pattern": [
+     "Wind.High",
+     "Wind.Low"
+    ],
+    "coverage": 4.1
+   }
+  ]
+ },
+ {
+  "case": "a full overlap is allowed",
+  "database": [
+   "PM.High\tNO2.High\tWind.Low:0.8\t0.6\t0.9",
+   "PM.High\tPM.Low\tNO2.High\tWind.Low:0.7\t0.3\t0.5\t1",
+   "PM.Low\tNO2.Low\tWind.High:1\t0.8\t0.7",
+   "PM.High\tNO2.High\tNO2.Low\tWind.Low:0.9\t0.4\t0.6\t0.2",
+   "PM.High\tNO2.High\tWind.High:0.5\t0.5\t0.5",
+   "PM.Low\tNO2.High\tWind.Low:0.6\t0.1\t0.8"
+  ],
+  "parameters": {
+   "minRF": 0.2,
+   "minCS": 0.5,
+   "maxOR": 1.0
+  },
+  "expected": [
+   {
+    "pattern": [
+     "NO2.High",
+     "NO2.Low"
+    ],
+    "coverage": 3.1
+   },
+   {
+    "pattern": [
+     "NO2.High",
+     "NO2.Low",
+     "PM.High"
+    ],
+    "coverage": 3.8
+   },
+   {
+    "pattern": [
+     "NO2.High",
+     "NO2.Low",
+     "PM.High",
+     "PM.Low"
+    ],
+    "coverage": 4.5
+   },
+   {
+    "pattern": [
+     "NO2.High",
+     "NO2.Low",
+     "PM.High",
+     "PM.Low",
+     "Wind.High"
+    ],
+    "coverage": 4.5
+   },
+   {
+    "pattern": [
+     "NO2.High",
+     "NO2.Low",
+     "PM.High",
+     "PM.Low",
+     "Wind.High",
+     "Wind.Low"
+    ],
+    "coverage": 5.1
+   },
+   {
+    "pattern": [
+     "NO2.High",
+     "NO2.Low",
+     "PM.High",
+     "PM.Low",
+     "Wind.Low"
+    ],
+    "coverage": 5.1
+   },
+   {
+    "pattern": [
+     "NO2.High",
+     "NO2.Low",
+     "PM.High",
+     "Wind.High"
+    ],
+    "coverage": 3.8
+   },
+   {
+    "pattern": [
+     "NO2.High",
+     "NO2.Low",
+     "PM.High",
+     "Wind.High",
+     "Wind.Low"
+    ],
+    "coverage": 4.9
+   },
+   {
+    "pattern": [
+     "NO2.High",
+     "NO2.Low",
+     "PM.High",
+     "Wind.Low"
+    ],
+    "coverage": 4.9
+   },
+   {
+    "pattern": [
+     "NO2.High",
+     "NO2.Low",
+     "PM.Low"
+    ],
+    "coverage": 3.8
+   },
+   {
+    "pattern": [
+     "NO2.High",
+     "NO2.Low",
+     "PM.Low",
+     "Wind.High"
+    ],
+    "coverage": 3.8
+   },
+   {
+    "pattern": [
+     "NO2.High",
+     "NO2.Low",
+     "PM.Low",
+     "Wind.High",
+     "Wind.Low"
+    ],
+    "coverage": 4.8
+   },
+   {
+    "pattern": [
+     "NO2.High",
+     "NO2.Low",
+     "PM.Low",
+     "Wind.Low"
+    ],
+    "coverage": 4.8
+   },
+   {
+    "pattern": [
+     "NO2.High",
+     "NO2.Low",
+     "Wind.High"
+    ],
+    "coverage": 3.1
+   },
+   {
+    "pattern": [
+     "NO2.High",
+     "NO2.Low",
+     "Wind.High",
+     "Wind.Low"
+    ],
+    "coverage": 4.6
+   },
+   {
+    "pattern": [
+     "NO2.High",
+     "NO2.Low",
+     "Wind.Low"
+    ],
+    "coverage": 4.6
+   },
+   {
+    "pattern": [
+     "NO2.High",
+     "PM.High"
+    ],
+    "coverage": 3.0
+   },
+   {
+    "pattern": [
+     "NO2.High",
+     "PM.High",
+     "PM.Low"
+    ],
+    "coverage": 4.5
+   },
+   {
+    "pattern": [
+     "NO2.High",
+     "PM.High",
+     "PM.Low",
+     "Wind.High"
+    ],
+    "coverage": 4.5
+   },
+   {
+    "pattern": [
+     "NO2.High",
+     "PM.High",
+     "PM.Low",
+     "Wind.High",
+     "Wind.Low"
+    ],
+    "coverage": 5.1
+   },
+   {
+    "pattern": [
+     "NO2.High",
+     "PM.High",
+     "PM.Low",
+     "Wind.Low"
+    ],
+    "coverage": 5.1
+   },
+   {
+    "pattern": [
+     "NO2.High",
+     "PM.High",
+     "Wind.High"
+    ],
+    "coverage": 3.7
+   },
+   {
+    "pattern": [
+     "NO2.High",
+     "PM.High",
+     "Wind.High",
+     "Wind.Low"
+    ],
+    "coverage": 4.8
+   },
+   {
+    "pattern": [
+     "NO2.High",
+     "PM.High",
+     "Wind.Low"
+    ],
+    "coverage": 4.1
+   },
+   {
+    "pattern": [
+     "NO2.High",
+     "PM.Low"
+    ],
+    "coverage": 3.6
+   },
+   {
+    "pattern": [
+     "NO2.High",
+     "PM.Low",
+     "Wind.High"
+    ],
+    "coverage": 3.6
+   },
+   {
+    "pattern": [
+     "NO2.High",
+     "PM.Low",
+     "Wind.High",
+     "Wind.Low"
+    ],
+    "coverage": 4.6
+   },
+   {
+    "pattern": [
+     "NO2.High",
+     "PM.Low",
+     "Wind.Low"
+    ],
+    "coverage": 4.6
+   },
+   {
+    "pattern": [
+     "NO2.High",
+     "Wind.High",
+     "Wind.Low"
+    ],
+    "coverage": 4.3
+   },
+   {
+    "pattern": [
+     "NO2.High",
+     "Wind.Low"
+    ],
+    "coverage": 3.6
+   },
+   {
+    "pattern": [
+     "NO2.Low",
+     "PM.High"
+    ],
+    "coverage": 3.7
+   },
+   {
+    "pattern": [
+     "NO2.Low",
+     "PM.High",
+     "PM.Low"
+    ],
+    "coverage": 4.5
+   },
+   {
+    "pattern": [
+     "NO2.Low",
+     "PM.High",
+     "PM.Low",
+     "Wind.High"
+    ],
+    "coverage": 4.5
+   },
+   {
+    "pattern": [
+     "NO2.Low",
+     "PM.High",
+     "PM.Low",
+     "Wind.High",
+     "Wind.Low"
+    ],
+    "coverage": 5.1
+   },
+   {
+    "pattern": [
+     "NO2.Low",
+     "PM.High",
+     "PM.Low",
+     "Wind.Low"
+    ],
+    "coverage": 5.1
+   },
+   {
+    "pattern": [
+     "NO2.Low",
+     "PM.High",
+     "Wind.High"
+    ],
+    "coverage": 3.7
+   },
+   {
+    "pattern": [
+     "NO2.Low",
+     "PM.High",
+     "Wind.High",
+     "Wind.Low"
+    ],
+    "coverage": 4.9
+   },
+   {
+    "pattern": [
+     "NO2.Low",
+     "PM.High",
+     "Wind.Low"
+    ],
+    "coverage": 4.9
+   },
+   {
+    "pattern": [
+     "NO2.Low",
+     "PM.Low",
+     "Wind.High"
+    ],
+    "coverage": 3.0
+   },
+   {
+    "pattern": [
+     "NO2.Low",
+     "PM.Low",
+     "Wind.High",
+     "Wind.Low"
+    ],
+    "coverage": 4.8
+   },
+   {
+    "pattern": [
+     "NO2.Low",
+     "PM.Low",
+     "Wind.Low"
+    ],
+    "coverage": 4.3
+   },
+   {
+    "pattern": [
+     "NO2.Low",
+     "Wind.High",
+     "Wind.Low"
+    ],
+    "coverage": 4.6
+   },
+   {
+    "pattern": [
+     "NO2.Low",
+     "Wind.Low"
+    ],
+    "coverage": 4.1
+   },
+   {
+    "pattern": [
+     "PM.High",
+     "PM.Low"
+    ],
+    "coverage": 4.5
+   },
+   {
+    "pattern": [
+     "PM.High",
+     "PM.Low",
+     "Wind.High"
+    ],
+    "coverage": 4.5
+   },
+   {
+    "pattern": [
+     "PM.High",
+     "PM.Low",
+     "Wind.High",
+     "Wind.Low"
+    ],
+    "coverage": 5.1
+   },
+   {
+    "pattern": [
+     "PM.High",
+     "PM.Low",
+     "Wind.Low"
+    ],
+    "coverage": 5.1
+   },
+   {
+    "pattern": [
+     "PM.High",
+     "Wind.High"
+    ],
+    "coverage": 3.6
+   },
+   {
+    "pattern": [
+     "PM.High",
+     "Wind.High",
+     "Wind.Low"
+    ],
+    "coverage": 4.8
+   },
+   {
+    "pattern": [
+     "PM.High",
+     "Wind.Low"
+    ],
+    "coverage": 4.1
+   },
+   {
+    "pattern": [
+     "PM.Low",
+     "Wind.High",
+     "Wind.Low"
+    ],
+    "coverage": 4.4
+   },
+   {
+    "pattern": [
+     "PM.Low",
+     "Wind.Low"
+    ],
+    "coverage": 3.9
+   },
+   {
+    "pattern": [
+     "Wind.High",
+     "Wind.Low"
+    ],
+    "coverage": 4.1
+   }
+  ]
+ }
+]

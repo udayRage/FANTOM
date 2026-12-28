@@ -1,0 +1,115 @@
+[
+ {
+  "case": "the support is compared with the most common label of the pattern",
+  "database": [
+   "PM.High\tNO2.High\tWind.Low:0.8\t0.6\t0.9",
+   "PM.High\tPM.Low\tNO2.High\tWind.Low:0.7\t0.3\t0.5\t1",
+   "PM.Low\tNO2.Low\tWind.High:1\t0.8\t0.7",
+   "PM.High\tNO2.High\tNO2.Low\tWind.Low:0.9\t0.4\t0.6\t0.2",
+   "PM.High\tNO2.High\tWind.High:0.5\t0.5\t0.5",
+   "PM.Low\tNO2.High\tWind.Low:0.6\t0.1\t0.8"
+  ],
+  "parameters": {
+   "minSup": 1,
+   "minAllConf": 0.4
+  },
+  "expected": [
+   {
+    "pattern": [
+     "NO2.High"
+    ],
+    "support": 2.1,
+    "allConf": 0.42
+   },
+   {
+    "pattern": [
+     "NO2.High",
+     "PM.High"
+    ],
+    "support": 2.0,
+    "allConf": 0.4
+   },
+   {
+    "pattern": [
+     "NO2.Low"
+    ],
+    "support": 1.4,
+    "allConf": 0.7
+   },
+   {
+    "pattern": [
+     "PM.High"
+    ],
+    "support": 2.9,
+    "allConf": 0.725
+   },
+   {
+    "pattern": [
+     "PM.High",
+     "Wind.Low"
+    ],
+    "support": 1.7,
+    "allConf": 0.425
+   },
+   {
+    "pattern": [
+     "PM.Low"
+    ],
+    "support": 1.9,
+    "allConf": 0.6333333333333333
+   },
+   {
+    "pattern": [
+     "Wind.High"
+    ],
+    "support": 1.2,
+    "allConf": 0.6
+   },
+   {
+    "pattern": [
+     "Wind.Low"
+    ],
+    "support": 2.9,
+    "allConf": 0.725
+   }
+  ]
+ },
+ {
+  "case": "a strict correlation leaves few patterns",
+  "database": [
+   "PM.High\tNO2.High\tWind.Low:0.8\t0.6\t0.9",
+   "PM.High\tPM.Low\tNO2.High\tWind.Low:0.7\t0.3\t0.5\t1",
+   "PM.Low\tNO2.Low\tWind.High:1\t0.8\t0.7",
+   "PM.High\tNO2.High\tNO2.Low\tWind.Low:0.9\t0.4\t0.6\t0.2",
+   "PM.High\tNO2.High\tWind.High:0.5\t0.5\t0.5",
+   "PM.Low\tNO2.High\tWind.Low:0.6\t0.1\t0.8"
+  ],
+  "parameters": {
+   "minSup": 1,
+   "minAllConf": 0.7
+  },
+  "expected": [
+   {
+    "pattern": [
+     "NO2.Low"
+    ],
+    "support": 1.4,
+    "allConf": 0.7
+   },
+   {
+    "pattern": [
+     "PM.High"
+    ],
+    "support": 2.9,
+    "allConf": 0.725
+   },
+   {
+    "pattern": [
+     "Wind.Low"
+    ],
+    "support": 2.9,
+    "allConf": 0.725
+   }
+  ]
+ }
+]

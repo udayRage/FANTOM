@@ -1,0 +1,80 @@
+5	i6.High	i6.Low	i0.Low	i0.Mid	i2.Low	i2.Mid	i4.High	i4.Low	i3.Low	i3.High	i1.High	i1.Mid	i5.High	i5.Low	i7.Mid	i7.High:0.367	0.633	0.517	0.483	0.144	0.856	0.932	0.068	0.318	0.682	0.921	0.079	0.484	0.516	0.363	0.637
+6	i4.High	i4.Low	i5.High	i5.Mid	i0.Low	i0.Mid	i7.High	i7.Low:0.341	0.659	0.987	0.013	0.456	0.544	0.325	0.675
+7	i6.Low	i6.Mid	i7.Mid	i7.High	i5.High	i5.Mid	i4.Mid	i4.Low	i2.High	i2.Mid	i3.Low	i3.High	i0.High	i0.Mid:0.87	0.13	0.594	0.406	0.505	0.495	0.085	0.915	0.499	0.501	0.866	0.134	0.017	0.983
+8	i2.Low	i2.High	i5.High	i5.Low	i0.Mid	i0.Low:0.491	0.509	0.96	0.04	0.558	0.442
+13	i1.Low	i1.Mid	i5.High	i5.Mid:0.401	0.599	0.368	0.632
+15	i7.Low	i7.Mid	i5.Mid	i5.High:0.18	0.82	0.698	0.302
+16	i0.Mid	i0.High	i4.Mid	i4.High	i2.High	i2.Low	i1.Mid	i1.High:0.246	0.754	0.625	0.375	0.605	0.395	0.733	0.267
+21	i6.Low	i6.Mid	i7.Mid	i7.Low	i5.Low	i5.Mid	i0.Mid	i0.High	i1.Mid	i1.Low	i3.High	i3.Low	i4.High	i4.Low	i2.Mid	i2.High:0.719	0.281	0.541	0.459	0.906	0.094	0.334	0.666	0.052	0.948	0.562	0.438	0.858	0.142	0.016	0.984
+22	i2.Mid	i2.Low	i7.High	i7.Mid	i0.High	i0.Mid	i5.Mid	i5.High	i4.High	i4.Low	i3.Mid	i3.High	i1.Low	i1.High	i6.Mid	i6.High:0.97	0.03	0.867	0.133	0.73	0.27	0.656	0.344	0.893	0.107	0.213	0.787	0.01	0.99	0.278	0.722
+27	i1.Mid	i1.High	i4.Mid	i4.Low:0.931	0.069	0.346	0.654
+29	i2.Low	i2.High	i1.Low	i1.High	i5.Low	i5.High	i4.High	i4.Mid	i3.Mid	i3.Low	i7.Low	i7.Mid	i0.Mid	i0.Low:0.068	0.932	0.768	0.232	0.395	0.605	0.404	0.596	0.46	0.54	0.434	0.566	0.226	0.774
+31	i2.High	i2.Mid	i0.High	i0.Mid	i4.Mid	i4.High	i3.High	i3.Low	i1.High	i1.Low	i7.Mid	i7.High:0.416	0.584	0.899	0.101	0.696	0.304	0.511	0.489	0.556	0.444	0.01	0.99
+36	i2.Mid	i2.High	i6.High	i6.Low	i1.Low	i1.High	i3.Mid	i3.Low:0.992	0.008	0.923	0.077	0.588	0.412	0.765	0.235
+37	i4.Mid	i4.Low	i6.High	i6.Low	i2.Mid	i2.High	i3.Low	i3.Mid	i7.Low	i7.Mid:0.83	0.17	0.168	0.832	0.245	0.755	0.057	0.943	0.428	0.572
+39	i5.Mid	i5.Low	i1.Low	i1.Mid:0.393	0.607	0.903	0.097
+40	i3.Mid	i3.Low	i0.Low	i0.High	i7.Mid	i7.Low	i5.High	i5.Low	i2.Low	i2.Mid	i6.Mid	i6.Low:0.467	0.533	0.98	0.02	0.498	0.502	0.968	0.032	0.236	0.764	0.52	0.48
+41	i1.Mid	i1.Low	i0.Low	i0.Mid	i2.High	i2.Low	i6.Low	i6.High:0.354	0.646	0.011	0.989	0.073	0.927	0.213	0.787
+43	i0.Mid	i0.High	i1.High	i1.Mid	i2.High	i2.Low:0.344	0.656	0.304	0.696	0.189	0.811
+44	i2.High	i2.Low	i7.Low	i7.High	i6.Low	i6.High:0.43	0.57	0.882	0.118	0.404	0.596
+45	i5.Low	i5.Mid	i7.High	i7.Mid	i4.Low	i4.Mid	i0.Mid	i0.Low	i3.Low	i3.High:0.419	0.581	0.986	0.014	0.452	0.548	0.301	0.699	0.974	0.026
+46	i3.Low	i3.Mid	i2.High	i2.Mid	i0.High	i0.Low	i7.High	i7.Mid	i4.High	i4.Mid:0.008	0.992	0.118	0.882	0.559	0.441	0.435	0.565	0.095	0.905
+48	i3.Mid	i3.High	i4.Mid	i4.Low	i0.Low	i0.High	i5.Mid	i5.High:0.073	0.927	0.547	0.453	0.543	0.457	0.07	0.93
+49	i1.Mid	i1.High	i5.High	i5.Mid	i0.High	i0.Mid:0.391	0.609	0.143	0.857	0.363	0.637
+50	i7.Low	i7.High	i0.Low	i0.Mid	i4.Mid	i4.Low	i1.High	i1.Low	i6.High	i6.Mid	i5.Low	i5.High	i2.High	i2.Mid:0.401	0.599	0.704	0.296	0.007	0.993	0.119	0.881	0.277	0.723	0.745	0.255	0.77	0.23
+55	i3.High	i3.Low	i6.Mid	i6.Low	i1.High	i1.Low	i7.Low	i7.Mid	i5.High	i5.Low:0.601	0.399	0.928	0.072	0.24	0.76	0.892	0.108	0.059	0.941
+57	i0.Low	i0.Mid	i7.Low	i7.High	i6.Mid	i6.Low	i1.High	i1.Mid:0.359	0.641	0.671	0.329	0.066	0.934	0.994	0.006
+58	i5.High	i5.Mid	i0.Low	i0.Mid	i1.High	i1.Mid:0.891	0.109	0.193	0.807	0.689	0.311
+59	i7.Mid	i7.Low	i3.Mid	i3.High:0.742	0.258	0.94	0.06
+60	i2.Low	i2.High	i3.Low	i3.High	i1.Mid	i1.High	i6.Mid	i6.Low	i0.Mid	i0.Low	i5.Mid	i5.High	i7.High	i7.Mid	i4.High	i4.Mid:0.982	0.018	0.502	0.498	0.861	0.139	0.328	0.672	0.571	0.429	0.729	0.271	0.527	0.473	0.55	0.45
+62	i5.High	i5.Low	i7.Low	i7.Mid	i3.High	i3.Low:0.294	0.706	0.141	0.859	0.376	0.624
+63	i2.Mid	i2.Low	i6.Low	i6.Mid	i1.Mid	i1.High	i3.Low	i3.High	i7.Mid	i7.High	i4.Mid	i4.Low	i0.Low	i0.Mid:0.645	0.355	0.631	0.369	0.501	0.499	0.013	0.987	0.677	0.323	0.56	0.44	0.266	0.734
+64	i0.High	i0.Mid	i7.Low	i7.Mid	i1.High	i1.Mid	i6.Low	i6.Mid	i4.Low	i4.Mid:0.232	0.768	0.069	0.931	0.996	0.004	0.14	0.86	0.446	0.554
+65	i2.Low	i2.High	i0.High	i0.Low	i7.Low	i7.Mid	i1.High	i1.Low	i4.High	i4.Mid	i6.Low	i6.High:0.969	0.031	0.761	0.239	0.736	0.264	0.95	0.05	0.636	0.364	0.728	0.272
+70	i4.Mid	i4.High	i7.High	i7.Mid:0.923	0.077	0.036	0.964
+75	i0.Low	i0.Mid	i2.High	i2.Mid:0.758	0.242	0.698	0.302
+76	i5.Low	i5.Mid	i6.High	i6.Low	i1.Low	i1.High	i4.Mid	i4.High	i2.High	i2.Mid	i0.Mid	i0.High:0.939	0.061	0.867	0.133	0.599	0.401	0.976	0.024	0.299	0.701	0.331	0.669
+77	i1.Mid	i1.High	i4.Mid	i4.High	i5.Mid	i5.High	i6.Low	i6.Mid	i3.Low	i3.High	i7.High	i7.Low:0.273	0.727	0.014	0.986	0.969	0.031	0.351	0.649	0.811	0.189	0.769	0.231
+78	i7.Mid	i7.Low	i1.Mid	i1.High	i5.Mid	i5.High	i3.Mid	i3.High	i0.Mid	i0.Low	i4.Low	i4.Mid:0.169	0.831	0.951	0.049	0.963	0.037	0.448	0.552	0.093	0.907	0.505	0.495
+80	i1.Low	i1.Mid	i7.Mid	i7.Low:0.735	0.265	0.045	0.955
+81	i4.Low	i4.Mid	i7.High	i7.Low	i0.High	i0.Low	i1.High	i1.Mid	i6.Low	i6.Mid:0.915	0.085	0.723	0.277	0.748	0.252	0.844	0.156	0.973	0.027
+82	i5.Low	i5.Mid	i6.High	i6.Low	i0.High	i0.Low	i1.Low	i1.Mid	i3.Low	i3.High	i2.High	i2.Mid	i7.Mid	i7.High	i4.Mid	i4.High:0.535	0.465	0.935	0.065	0.488	0.512	0.557	0.443	0.003	0.997	0.438	0.562	0.584	0.416	0.854	0.146
+87	i2.Mid	i2.Low	i0.Low	i0.High	i3.Mid	i3.Low	i7.Mid	i7.Low	i1.Mid	i1.High:0.973	0.027	0.367	0.633	0.027	0.973	0.182	0.818	0.331	0.669
+89	i0.Low	i0.High	i3.Low	i3.High:0.346	0.654	0.165	0.835
+90	i4.Low	i4.Mid	i2.Low	i2.Mid	i1.Mid	i1.Low:0.99	0.01	0.232	0.768	0.475	0.525
+92	i0.Mid	i0.Low	i7.Mid	i7.High	i6.Low	i6.High	i5.High	i5.Low	i1.Mid	i1.Low	i4.Mid	i4.High:0.69	0.31	0.429	0.571	0.729	0.271	0.373	0.627	0.547	0.453	0.133	0.867
+94	i5.Mid	i5.Low	i6.Low	i6.High:0.818	0.182	0.548	0.452
+99	i7.High	i7.Mid	i1.High	i1.Low	i6.Mid	i6.High	i2.High	i2.Mid	i3.Mid	i3.Low	i5.Mid	i5.Low:0.163	0.837	0.781	0.219	0.956	0.044	0.147	0.853	0.785	0.215	0.201	0.799
+104	i6.High	i6.Low	i3.Low	i3.High	i0.Low	i0.High	i5.Low	i5.Mid	i7.High	i7.Mid	i2.Mid	i2.Low:0.744	0.256	0.174	0.826	0.169	0.831	0.538	0.462	0.366	0.634	0.734	0.266
+105	i0.High	i0.Low	i4.High	i4.Low	i6.High	i6.Low:0.65	0.35	0.714	0.286	0.611	0.389
+107	i7.High	i7.Mid	i2.Mid	i2.Low:0.599	0.401	0.683	0.317
+108	i6.Mid	i6.Low	i2.Mid	i2.Low	i0.Mid	i0.Low	i4.High	i4.Mid	i1.Low	i1.Mid:0.942	0.058	0.907	0.093	0.939	0.061	0.66	0.34	0.343	0.657
+113	i1.High	i1.Mid	i3.Low	i3.Mid:0.403	0.597	0.57	0.43
+114	i0.High	i0.Low	i6.Low	i6.Mid	i5.High	i5.Mid:0.141	0.859	0.008	0.992	0.572	0.428
+116	i3.High	i3.Mid	i0.Low	i0.Mid	i7.Mid	i7.Low	i2.Mid	i2.High:0.97	0.03	0.094	0.906	0.588	0.412	0.757	0.243
+121	i5.Mid	i5.High	i7.Mid	i7.High	i2.Low	i2.Mid:0.443	0.557	0.997	0.003	0.888	0.112
+122	i6.High	i6.Mid	i3.High	i3.Low:0.476	0.524	0.959	0.041
+123	i7.Low	i7.Mid	i2.High	i2.Low:0.404	0.596	0.05	0.95
+124	i5.Low	i5.High	i0.High	i0.Low	i1.Low	i1.High:0.976	0.024	0.392	0.608	0.133	0.867
+129	i7.Low	i7.Mid	i6.High	i6.Mid	i0.Mid	i0.High	i3.Mid	i3.Low	i1.High	i1.Low:0.391	0.609	0.03	0.97	0.721	0.279	0.694	0.306	0.611	0.389
+130	i7.Mid	i7.High	i3.High	i3.Mid	i1.Low	i1.Mid	i6.Mid	i6.High	i2.Mid	i2.Low	i0.High	i0.Low:0.427	0.573	0.081	0.919	0.84	0.16	0.255	0.745	0.794	0.206	0.458	0.542
+131	i2.Mid	i2.Low	i7.Mid	i7.High:0.038	0.962	0.785	0.215
+132	i5.High	i5.Mid	i6.High	i6.Mid	i7.High	i7.Low	i4.Mid	i4.Low	i1.Mid	i1.High	i2.High	i2.Low	i3.Low	i3.High	i0.Low	i0.Mid:0.532	0.468	0.156	0.844	0.921	0.079	0.613	0.387	0.249	0.751	0.57	0.43	0.001	0.999	0.138	0.862
+134	i0.Low	i0.High	i7.High	i7.Low	i3.High	i3.Mid	i1.Mid	i1.Low	i6.High	i6.Mid	i4.Low	i4.High	i2.High	i2.Mid:0.554	0.446	0.984	0.016	0.544	0.456	0.317	0.683	0.081	0.919	0.771	0.229	0.43	0.57
+135	i7.Mid	i7.High	i0.Low	i0.High	i4.High	i4.Low	i3.Low	i3.High:0.446	0.554	0.747	0.253	0.445	0.555	0.78	0.22
+136	i0.Mid	i0.High	i1.Mid	i1.Low	i3.High	i3.Mid	i7.Low	i7.Mid:0.653	0.347	0.141	0.859	0.629	0.371	0.979	0.021
+141	i7.High	i7.Mid	i2.High	i2.Low	i1.Mid	i1.High:0.276	0.724	0.998	0.002	0.222	0.778
+142	i1.High	i1.Mid	i7.Mid	i7.Low	i5.High	i5.Mid	i2.Low	i2.Mid:0.207	0.793	0.886	0.114	0.425	0.575	0.126	0.874
+144	i4.Low	i4.Mid	i0.Mid	i0.Low	i5.Mid	i5.High	i1.Mid	i1.Low	i7.Mid	i7.Low	i3.Low	i3.High:0.612	0.388	0.429	0.571	0.26	0.74	0.911	0.089	0.434	0.566	0.534	0.466
+149	i7.Low	i7.High	i5.Mid	i5.Low	i0.High	i0.Mid	i1.Low	i1.High	i2.High	i2.Mid:0.208	0.792	0.227	0.773	0.191	0.809	0.558	0.442	0.239	0.761
+154	i7.High	i7.Low	i0.Mid	i0.High	i1.Mid	i1.High	i6.Mid	i6.High	i4.High	i4.Low	i3.Low	i3.High:0.011	0.989	0.764	0.236	0.691	0.309	0.997	0.003	0.265	0.735	0.914	0.086
+155	i3.Mid	i3.Low	i4.Mid	i4.High	i7.High	i7.Mid	i2.High	i2.Mid	i5.High	i5.Mid:0.309	0.691	0.487	0.513	0.358	0.642	0.406	0.594	0.713	0.287
+157	i1.Mid	i1.Low	i0.Low	i0.High	i7.Low	i7.Mid	i4.Mid	i4.Low	i6.High	i6.Low:0.877	0.123	0.846	0.154	0.633	0.367	0.625	0.375	0.691	0.309
+159	i3.High	i3.Low	i6.High	i6.Mid	i7.High	i7.Low	i1.Low	i1.High	i2.High	i2.Low	i0.High	i0.Low	i5.Low	i5.Mid:0.509	0.491	0.627	0.373	0.601	0.399	0.928	0.072	0.447	0.553	0.662	0.338	0.515	0.485
+164	i2.High	i2.Low	i5.Mid	i5.High	i6.Low	i6.Mid	i0.High	i0.Low	i4.Low	i4.High	i3.Low	i3.High	i1.Mid	i1.High	i7.Low	i7.Mid:0.703	0.297	0.702	0.298	0.283	0.717	0.522	0.478	0.009	0.991	0.998	0.002	0.418	0.582	0.908	0.092
+166	i6.High	i6.Low	i5.Low	i5.High	i0.Mid	i0.Low:0.886	0.114	0.537	0.463	0.655	0.345
+167	i5.Mid	i5.High	i1.Mid	i1.High:0.26	0.74	0.699	0.301
+172	i6.High	i6.Mid	i4.High	i4.Mid	i3.Low	i3.High	i7.Low	i7.Mid	i5.High	i5.Low	i2.Low	i2.Mid	i0.Mid	i0.High	i1.High	i1.Mid:0.148	0.852	0.849	0.151	0.152	0.848	0.16	0.84	0.661	0.339	0.681	0.319	0.579	0.421	0.961	0.039
+174	i5.Mid	i5.Low	i2.High	i2.Low	i3.High	i3.Mid:0.495	0.505	0.831	0.169	0.671	0.329
+175	i7.High	i7.Low	i4.Mid	i4.High	i6.Mid	i6.High	i1.Low	i1.High	i3.Low	i3.Mid	i5.Mid	i5.Low	i2.Mid	i2.Low:0.441	0.559	0.525	0.475	0.243	0.757	0.303	0.697	0.262	0.738	0.965	0.035	0.614	0.386
+180	i0.Low	i0.Mid	i7.Mid	i7.High	i1.Mid	i1.High	i5.Mid	i5.High:0.619	0.381	0.083	0.917	0.706	0.294	0.834	0.166

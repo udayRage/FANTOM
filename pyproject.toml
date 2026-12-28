@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fathom-miner"
+version = "0.1.0.dev0"
+description = "Agentic AI and transfer learning for pattern mining in fuzzy datasets"
+readme = "README.md"
+license = "AGPL-3.0-only"
+requires-python = ">=3.12"
+dependencies = ["numpy>=2", "numba>=0.63"]
+
+[project.optional-dependencies]
+agent = ["scikit-learn>=1.5"]
+claude = ["anthropic"]
+notebooks = ["fathom-miner[all]", "jupyterlab"]
+all = ["fathom-miner[agent]", "pandas", "matplotlib", "plotly"]
+test = ["fathom-miner[all]", "pytest", "nbformat", "nbclient", "ipykernel"]
+
+[tool.setuptools.packages.find]
+include = ["fathom*"]
+
+[tool.setuptools.package-data]
+"fathom.agent" = ["experience.jsonl.gz"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

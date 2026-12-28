@@ -1,0 +1,507 @@
+[
+ {
+  "case": "an int minSup is a sum of degrees",
+  "database": [
+   "PM.High\tNO2.High\tWind.Low:0.8\t0.6\t0.9",
+   "PM.High\tPM.Low\tNO2.High\tWind.Low:0.7\t0.3\t0.5\t1",
+   "PM.Low\tNO2.Low\tWind.High:1\t0.8\t0.7",
+   "PM.High\tNO2.High\tNO2.Low\tWind.Low:0.9\t0.4\t0.6\t0.2",
+   "PM.High\tNO2.High\tWind.High:0.5\t0.5\t0.5",
+   "PM.Low\tNO2.High\tWind.Low:0.6\t0.1\t0.8"
+  ],
+  "parameters": {
+   "minSup": 2
+  },
+  "expected": [
+   {
+    "pattern": [
+     "NO2.High"
+    ],
+    "support": 2.1
+   },
+   {
+    "pattern": [
+     "NO2.High",
+     "PM.High"
+    ],
+    "support": 2.0
+   },
+   {
+    "pattern": [
+     "PM.High"
+    ],
+    "support": 2.9
+   },
+   {
+    "pattern": [
+     "Wind.Low"
+    ],
+    "support": 2.9
+   }
+  ]
+ },
+ {
+  "case": "a float minSup is a share of the rows",
+  "database": [
+   "PM.High\tNO2.High\tWind.Low:0.8\t0.6\t0.9",
+   "PM.High\tPM.Low\tNO2.High\tWind.Low:0.7\t0.3\t0.5\t1",
+   "PM.Low\tNO2.Low\tWind.High:1\t0.8\t0.7",
+   "PM.High\tNO2.High\tNO2.Low\tWind.Low:0.9\t0.4\t0.6\t0.2",
+   "PM.High\tNO2.High\tWind.High:0.5\t0.5\t0.5",
+   "PM.Low\tNO2.High\tWind.Low:0.6\t0.1\t0.8"
+  ],
+  "parameters": {
+   "minSup": 0.25
+  },
+  "expected": [
+   {
+    "pattern": [
+     "NO2.High"
+    ],
+    "support": 2.1
+   },
+   {
+    "pattern": [
+     "NO2.High",
+     "PM.High"
+    ],
+    "support": 2.0
+   },
+   {
+    "pattern": [
+     "PM.High"
+    ],
+    "support": 2.9
+   },
+   {
+    "pattern": [
+     "PM.High",
+     "Wind.Low"
+    ],
+    "support": 1.7
+   },
+   {
+    "pattern": [
+     "PM.Low"
+    ],
+    "support": 1.9
+   },
+   {
+    "pattern": [
+     "Wind.Low"
+    ],
+    "support": 2.9
+   }
+  ]
+ },
+ {
+  "case": "two terms of one item never form a pattern",
+  "database": [
+   "PM.High\tNO2.High\tWind.Low:0.8\t0.6\t0.9",
+   "PM.High\tPM.Low\tNO2.High\tWind.Low:0.7\t0.3\t0.5\t1",
+   "PM.Low\tNO2.Low\tWind.High:1\t0.8\t0.7",
+   "PM.High\tNO2.High\tNO2.Low\tWind.Low:0.9\t0.4\t0.6\t0.2",
+   "PM.High\tNO2.High\tWind.High:0.5\t0.5\t0.5",
+   "PM.Low\tNO2.High\tWind.Low:0.6\t0.1\t0.8"
+  ],
+  "parameters": {
+   "minSup": 0.01
+  },
+  "expected": [
+   {
+    "pattern": [
+     "NO2.High"
+    ],
+    "support": 2.1
+   },
+   {
+    "pattern": [
+     "NO2.High",
+     "PM.High"
+    ],
+    "support": 2.0
+   },
+   {
+    "pattern": [
+     "NO2.High",
+     "PM.High",
+     "Wind.High"
+    ],
+    "support": 0.5
+   },
+   {
+    "pattern": [
+     "NO2.High",
+     "PM.High",
+     "Wind.Low"
+    ],
+    "support": 1.3
+   },
+   {
+    "pattern": [
+     "NO2.High",
+     "PM.Low"
+    ],
+    "support": 0.4
+   },
+   {
+    "pattern": [
+     "NO2.High",
+     "PM.Low",
+     "Wind.Low"
+    ],
+    "support": 0.4
+   },
+   {
+    "pattern": [
+     "NO2.High",
+     "Wind.High"
+    ],
+    "support": 0.5
+   },
+   {
+    "pattern": [
+     "NO2.High",
+     "Wind.Low"
+    ],
+    "support": 1.4
+   },
+   {
+    "pattern": [
+     "NO2.Low"
+    ],
+    "support": 1.4
+   },
+   {
+    "pattern": [
+     "NO2.Low",
+     "PM.High"
+    ],
+    "support": 0.6
+   },
+   {
+    "pattern": [
+     "NO2.Low",
+     "PM.High",
+     "Wind.Low"
+    ],
+    "support": 0.2
+   },
+   {
+    "pattern": [
+     "NO2.Low",
+     "PM.Low"
+    ],
+    "support": 0.8
+   },
+   {
+    "pattern": [
+     "NO2.Low",
+     "PM.Low",
+     "Wind.High"
+    ],
+    "support": 0.7
+   },
+   {
+    "pattern": [
+     "NO2.Low",
+     "Wind.High"
+    ],
+    "support": 0.7
+   },
+   {
+    "pattern": [
+     "NO2.Low",
+     "Wind.Low"
+    ],
+    "support": 0.2
+   },
+   {
+    "pattern": [
+     "PM.High"
+    ],
+    "support": 2.9
+   },
+   {
+    "pattern": [
+     "PM.High",
+     "Wind.High"
+    ],
+    "support": 0.5
+   },
+   {
+    "pattern": [
+     "PM.High",
+     "Wind.Low"
+    ],
+    "support": 1.7
+   },
+   {
+    "pattern": [
+     "PM.Low"
+    ],
+    "support": 1.9
+   },
+   {
+    "pattern": [
+     "PM.Low",
+     "Wind.High"
+    ],
+    "support": 0.7
+   },
+   {
+    "pattern": [
+     "PM.Low",
+     "Wind.Low"
+    ],
+    "support": 0.9
+   },
+   {
+    "pattern": [
+     "Wind.High"
+    ],
+    "support": 1.2
+   },
+   {
+    "pattern": [
+     "Wind.Low"
+    ],
+    "support": 2.9
+   }
+  ]
+ },
+ {
+  "case": "a support equal to minSup is enough: PM.High has 0.8 + 0.7 + 0.9 + 0.5 = 2.9 in 4 rows, or 0.725",
+  "database": [
+   "PM.High\tNO2.High\tWind.Low:0.8\t0.6\t0.9",
+   "PM.High\tPM.Low\tNO2.High\tWind.Low:0.7\t0.3\t0.5\t1",
+   "PM.High\tNO2.High\tNO2.Low\tWind.Low:0.9\t0.4\t0.6\t0.2",
+   "PM.High\tNO2.High\tWind.High:0.5\t0.5\t0.5"
+  ],
+  "parameters": {
+   "minSup": 0.725
+  },
+  "expected": [
+   {
+    "pattern": [
+     "PM.High"
+    ],
+    "support": 2.9
+   }
+  ]
+ },
+ {
+  "case": "no pattern reaches the threshold",
+  "database": [
+   "PM.High\tNO2.High\tWind.Low:0.8\t0.6\t0.9",
+   "PM.High\tPM.Low\tNO2.High\tWind.Low:0.7\t0.3\t0.5\t1",
+   "PM.Low\tNO2.Low\tWind.High:1\t0.8\t0.7",
+   "PM.High\tNO2.High\tNO2.Low\tWind.Low:0.9\t0.4\t0.6\t0.2",
+   "PM.High\tNO2.High\tWind.High:0.5\t0.5\t0.5",
+   "PM.Low\tNO2.High\tWind.Low:0.6\t0.1\t0.8"
+  ],
+  "parameters": {
+   "minSup": 6
+  },
+  "expected": []
+ },
+ {
+  "case": "a single row",
+  "database": [
+   "PM.High\tNO2.High\tWind.Low:0.8\t0.6\t0.9"
+  ],
+  "parameters": {
+   "minSup": 0.6
+  },
+  "expected": [
+   {
+    "pattern": [
+     "NO2.High"
+    ],
+    "support": 0.6
+   },
+   {
+    "pattern": [
+     "NO2.High",
+     "PM.High"
+    ],
+    "support": 0.6
+   },
+   {
+    "pattern": [
+     "NO2.High",
+     "PM.High",
+     "Wind.Low"
+    ],
+    "support": 0.6
+   },
+   {
+    "pattern": [
+     "NO2.High",
+     "Wind.Low"
+    ],
+    "support": 0.6
+   },
+   {
+    "pattern": [
+     "PM.High"
+    ],
+    "support": 0.8
+   },
+   {
+    "pattern": [
+     "PM.High",
+     "Wind.Low"
+    ],
+    "support": 0.8
+   },
+   {
+    "pattern": [
+     "Wind.Low"
+    ],
+    "support": 0.9
+   }
+  ]
+ },
+ {
+  "case": "only pairs and single labels",
+  "database": [
+   "PM.High\tNO2.High\tWind.Low:0.8\t0.6\t0.9",
+   "PM.High\tPM.Low\tNO2.High\tWind.Low:0.7\t0.3\t0.5\t1",
+   "PM.Low\tNO2.Low\tWind.High:1\t0.8\t0.7",
+   "PM.High\tNO2.High\tNO2.Low\tWind.Low:0.9\t0.4\t0.6\t0.2",
+   "PM.High\tNO2.High\tWind.High:0.5\t0.5\t0.5",
+   "PM.Low\tNO2.High\tWind.Low:0.6\t0.1\t0.8"
+  ],
+  "parameters": {
+   "minSup": 0.1,
+   "maxLength": 2
+  },
+  "expected": [
+   {
+    "pattern": [
+     "NO2.High"
+    ],
+    "support": 2.1
+   },
+   {
+    "pattern": [
+     "NO2.High",
+     "PM.High"
+    ],
+    "support": 2.0
+   },
+   {
+    "pattern": [
+     "NO2.High",
+     "Wind.Low"
+    ],
+    "support": 1.4
+   },
+   {
+    "pattern": [
+     "NO2.Low"
+    ],
+    "support": 1.4
+   },
+   {
+    "pattern": [
+     "NO2.Low",
+     "PM.High"
+    ],
+    "support": 0.6
+   },
+   {
+    "pattern": [
+     "NO2.Low",
+     "PM.Low"
+    ],
+    "support": 0.8
+   },
+   {
+    "pattern": [
+     "NO2.Low",
+     "Wind.High"
+    ],
+    "support": 0.7
+   },
+   {
+    "pattern": [
+     "PM.High"
+    ],
+    "support": 2.9
+   },
+   {
+    "pattern": [
+     "PM.High",
+     "Wind.Low"
+    ],
+    "support": 1.7
+   },
+   {
+    "pattern": [
+     "PM.Low"
+    ],
+    "support": 1.9
+   },
+   {
+    "pattern": [
+     "PM.Low",
+     "Wind.High"
+    ],
+    "support": 0.7
+   },
+   {
+    "pattern": [
+     "PM.Low",
+     "Wind.Low"
+    ],
+    "support": 0.9
+   },
+   {
+    "pattern": [
+     "Wind.High"
+    ],
+    "support": 1.2
+   },
+   {
+    "pattern": [
+     "Wind.Low"
+    ],
+    "support": 2.9
+   }
+  ]
+ },
+ {
+  "case": "degrees that nearly vanish",
+  "database": [
+   "a.Low\tb.Low:1\t1",
+   "a.Low:0.5",
+   "b.Low\tc.Low:0.5\t0.000000001"
+  ],
+  "parameters": {
+   "minSup": 0.3
+  },
+  "expected": [
+   {
+    "pattern": [
+     "a.Low"
+    ],
+    "support": 1.5
+   },
+   {
+    "pattern": [
+     "a.Low",
+     "b.Low"
+    ],
+    "support": 1.0
+   },
+   {
+    "pattern": [
+     "b.Low"
+    ],
+    "support": 1.5
+   }
+  ]
+ }
+]

@@ -1,0 +1,98 @@
+[
+ {
+  "case": "the same series at two positions of a day forms a pattern",
+  "database": [
+   "1\t1\t2:PM.High\tNO2.High\tPM.High:0.8\t0.6\t0.5",
+   "1\t2\t2:PM.High\tPM.High\tNO2.Low:0.9\t0.7\t1",
+   "1\t1\t2:PM.High\tNO2.High\tPM.High:0.4\t0.9\t0.6"
+  ],
+  "parameters": {
+   "minSup": 1
+  },
+  "expected": [
+   {
+    "pattern": [
+     "(1,NO2).High"
+    ],
+    "support": 1.5
+   },
+   {
+    "pattern": [
+     "(1,NO2).High",
+     "(1,PM).High"
+    ],
+    "support": 1.0
+   },
+   {
+    "pattern": [
+     "(1,NO2).High",
+     "(2,PM).High"
+    ],
+    "support": 1.1
+   },
+   {
+    "pattern": [
+     "(1,PM).High"
+    ],
+    "support": 2.1
+   },
+   {
+    "pattern": [
+     "(1,PM).High",
+     "(2,PM).High"
+    ],
+    "support": 1.6
+   },
+   {
+    "pattern": [
+     "(2,NO2).Low"
+    ],
+    "support": 1.0
+   },
+   {
+    "pattern": [
+     "(2,PM).High"
+    ],
+    "support": 1.8
+   }
+  ]
+ },
+ {
+  "case": "events of every day",
+  "database": [
+   "1\t1\t2:PM.High\tNO2.High\tPM.High:0.8\t0.6\t0.5",
+   "1\t2\t2:PM.High\tPM.High\tNO2.Low:0.9\t0.7\t1",
+   "1\t1\t2:PM.High\tNO2.High\tPM.High:0.4\t0.9\t0.6"
+  ],
+  "parameters": {
+   "minSup": 0.5
+  },
+  "expected": [
+   {
+    "pattern": [
+     "(1,NO2).High"
+    ],
+    "support": 1.5
+   },
+   {
+    "pattern": [
+     "(1,PM).High"
+    ],
+    "support": 2.1
+   },
+   {
+    "pattern": [
+     "(1,PM).High",
+     "(2,PM).High"
+    ],
+    "support": 1.6
+   },
+   {
+    "pattern": [
+     "(2,PM).High"
+    ],
+    "support": 1.8
+   }
+  ]
+ }
+]

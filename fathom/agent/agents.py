@@ -1,0 +1,327 @@
+"""The agents. Each has one task and a fixed set of tools; none runs code that a language model wrote.
+
+A language model, if there is one, reads the request and words the explanation. It sees the request and aggregates, but
+never rows, and no number that it writes is used unless the user approved it or a computed result confirms it.
+"""
+
+import hashlib
+import json
+import math
+import re
+from dataclasses import asdict, dataclass, field
+
+import numpy as np
+
+from fathom.agent import features as meta
+from fathom.agent.experience import Experience
+from fathom.agent.schema import COOCCURRENCE, DESCRIPTIONS, REQUIRED, WHOLE, candidates, canonical
+from fathom.agent.transfer import (AttributeProfile, ExecutionTransfer, PartitionTransfer, ThresholdTransfer,
+                                   expectedImprovement, pareto, reference, vector)
+from fathom.data.database import FuzzyDatabase
+from fathom.data.profile import profile
+from fathom.engine.fixedPoint import UNIT
+from fathom.fuzzify.partition import Partition
+
+SMALL_GAIN = 0.05                                    # a setting must promise 5% to replace the reference
+
+
+def taskId(database: FuzzyDatabase, family: str, parameters: dict, neighbours=None) -> str:
+    """A checksum of the data and the thresholds: the same task has the same patterns."""
+    digest = hashlib.sha256(json.dumps([str(database.kind), database.names, family, parameters, database.start,
+                                        None if neighbours is None else sorted(
+                                            (k, sorted(v)) for k, v in neighbours.relation.items())],
+                                       sort_keys=True).encode())
+    for array in (database.indptr, database.labels, database.degrees, database.stamps):
+        if array is not None:
+            digest.update(np.ascontiguousarray(array).tobytes())
+    return digest.hexdigest()[:20]
+
+
+# -- 1. the Dataset agent -------------------------------------------------------------------------------------------------
+class DatasetAgent:
+    """Describes the data, and turns a table of numbers into a fuzzy database."""
+
+    def __init__(self, knowledge: PartitionTransfer, model=None):
+        self.knowledge, self.model = knowledge, model
+
+    def describe(self, database: FuzzyDatabase) -> dict:
+        found = asdict(profile(database))
+        return found | {"kind": str(database.kind), "terms": dict(list(found["terms"].items())[:12])}
+
+    def proposePartition(self, attribute: AttributeProfile) -> tuple[Partition, str, str]:
+        """(partition, origin, reason): transferred, else from the language model, else from the quantiles."""
+        if found := self.knowledge.propose(attribute):
+            partition, source, gap = found
+            how = "the same unit, so that the boundaries are kept" if attribute.unit and attribute.unit == source.unit \
+                else "the boundaries are moved to the same quantiles"
+            return partition, "transfer", f"transferred from {source.name} (distance {gap:.3f}; {how})"
+        note = "no earlier attribute is similar enough"
+        if self.model is not None:
+            try:
+                answer = self.model.structured([{"role": "user", "content": json.dumps({
+                    "name": attribute.name, "unit": attribute.unit, "missing": attribute.missing,
+                    "quantiles at 0, 5, ..., 100%": attribute.quantiles})}], PARTITION_SCHEMA, system=PARTITION_SYSTEM)
+                return (Partition(answer["terms"], answer["bounds"], answer["widths"]), "language model",
+                        "proposed by the language model, not checked against a source: " + answer["reason"])
+            except Exception as error:               # noqa: BLE001 - mining must not depend on a model
+                note += f"; the language model gave no valid partition ({type(error).__name__})"
+        low, high = np.interp([1 / 3, 2 / 3], np.linspace(0, 1, len(attribute.quantiles)), attribute.quantiles)
+        if low == high:
+            raise ValueError(f"the terciles of {attribute.name} are equal; give a partition for it")
+        width = 0.25 * (high - low)
+        return Partition(("Low", "Medium", "High"), (low, high), (width, width)), "quantiles", \
+            f"terms with a third of the values each, since {note}"
+
+
+PARTITION_SCHEMA = {
+    "type": "object", "additionalProperties": False, "required": ["terms", "bounds", "widths", "reason"],
+    "properties": {"terms": {"type": "array", "items": {"type": "string"}},
+                   "bounds": {"type": "array", "items": {"type": "number"}},
+                   "widths": {"type": "array", "items": {"type": "number"}}, "reason": {"type": "string"}}}
+PARTITION_SYSTEM = """You propose a fuzzy partition of one numeric attribute. n ascending boundaries separate n + 1 \
+ordered terms, and widths are the half-widths of the linear transitions around the boundaries, which must not overlap: \
+bounds[k] + widths[k] <= bounds[k+1] - widths[k+1]. Name in "reason" the standard that the boundaries come from, or say \
+that they follow the quantiles only."""
+
+
+# -- 2. the Requirement agent ---------------------------------------------------------------------------------------------
+@dataclass
+class Specification:
+    family: str = "frequent"
+    parameters: dict = field(default_factory=dict)
+    targetPatterns: tuple | None = None              # (low, high): the agent looks for a minSup that gives them
+    objective: str = "runtime"                       # or memory, or balanced
+    maxRuntime: float | None = None
+    maxMemory: float | None = None
+    previous: bool = False
+
+
+REQUEST_SYSTEM = """You turn a request into the specification of a fuzzy pattern-mining task for the FATHOM library. \
+Choose the family that the request asks for. Put into "parameters" only thresholds that the user states; an int is an \
+absolute amount and a float a proportion. Never invent a threshold: missing ones are handled later. minPatterns and \
+maxPatterns are the wanted number of patterns, or null; "about 100" means 70 to 140. "objective" is memory if the user \
+wants to save memory, balanced if both matter, else runtime. maxRuntime is in seconds and maxMemory in MB, or null. \
+"previous" is true only if the request refers to the last experiment, such as "the same, but ..."; then give only what \
+changes."""
+
+
+def requestSchema() -> dict:
+    optional = lambda kind: {"anyOf": [{"type": kind}, {"type": "null"}]}
+    names = sorted({*COOCCURRENCE, *REQUIRED["coverage"]} - {"neighbours"})
+    properties = {
+        "family": {"type": "string", "enum": list(REQUIRED)},
+        "parameters": {"type": "array", "items": {
+            "type": "object", "additionalProperties": False, "required": ["name", "value"],
+            "properties": {"name": {"type": "string", "enum": names}, "value": {"type": "number"}}}},
+        "minPatterns": optional("integer"), "maxPatterns": optional("integer"),
+        "objective": {"type": "string", "enum": ["runtime", "memory", "balanced"]},
+        "maxRuntime": optional("number"), "maxMemory": optional("number"), "previous": {"type": "boolean"}}
+    return {"type": "object", "properties": properties, "required": list(properties), "additionalProperties": False}
+
+
+class RequirementAgent:
+    """Turns a request into a :class:`Specification`: with the language model, or else with a few rules in English."""
+
+    def __init__(self, model=None):
+        self.model = model
+
+    def read(self, request: str, description: dict, last: dict | None = None) -> tuple[Specification, str]:
+        if self.model is None:
+            return self.rules(request), "rules"
+        context = {"families": DESCRIPTIONS, "database": {k: description[k] for k in (
+            "kind", "rows", "items", "density", "termsPerItem")}, "lastExperiment": last, "request": request}
+        answer = self.model.structured([{"role": "user", "content": json.dumps(context)}], requestSchema(),
+                                       system=REQUEST_SYSTEM)
+        parameters = {}
+        for entry in answer["parameters"]:
+            name, value = entry["name"], entry["value"]
+            if not self._stated(value, request):
+                raise ValueError(f"the language model gave {name}={value}, which the request does not state")
+            parameters[name] = int(value) if name in WHOLE or value > 1 else float(value)
+        target = None
+        if answer["minPatterns"] is not None or answer["maxPatterns"] is not None:
+            low = answer["minPatterns"] or 1
+            target = (low, answer["maxPatterns"] or 100 * low)
+        return Specification(answer["family"], parameters, target, answer["objective"], answer["maxRuntime"],
+                             answer["maxMemory"], answer["previous"]), "language model"
+
+    @staticmethod
+    def _stated(value, request) -> bool:
+        """Whether the number occurs in the request, possibly as a percentage."""
+        numbers = [float(x.replace(",", "")) for x in re.findall(r"\d[\d,]*\.?\d*(?:[eE]-?\d+)?", request)]
+        return any(math.isclose(value, x) or math.isclose(value, x / 100) for x in numbers)
+
+    @staticmethod
+    def rules(request: str) -> Specification:
+        text = request.lower()
+        has = lambda *words: any(word in text for word in words)
+        spatial, periodic = has("georef", "spatial", "neighbour", "neighbor", "location"), has("periodic", "regular")
+        family = ("coverage" if has("coverage", "cover ") else "segmentPeriodic" if has("segment") else
+                  "partiallyPeriodic" if periodic and has("partial") else
+                  "georeferencedPeriodic" if spatial and periodic else "georeferenced" if spatial else
+                  "periodic" if periodic else "correlated" if has("correlat") else "frequent")
+        found = Specification(family)
+        for name in sorted({*COOCCURRENCE, *REQUIRED["coverage"]} - {"neighbours"}):
+            if match := re.search(rf"\b{name}\s*(?:=|of|is|:)?\s*(\d+(?:\.\d+)?)\s*(%?)", request, re.I):
+                value = match[1]
+                found.parameters[name] = float(value) / 100 if match[2] else float(value) if "." in value else int(value)
+        if match := re.search(r"(\d[\d,]*)\s*(?:to|-)\s*(\d[\d,]*)\s+(?:[a-z-]+\s+){0,3}patterns", text):
+            found.targetPatterns = tuple(int(x.replace(",", "")) for x in match.groups())
+        elif match := re.search(r"(at most|at least|about|around)?\s*(\d[\d,]*)\s+(?:[a-z-]+\s+){0,3}patterns", text):
+            number = int(match[2].replace(",", ""))
+            found.targetPatterns = {"at most": (1, number), "at least": (number, 100 * number)}.get(
+                match[1], (max(1, round(0.7 * number)), math.ceil(1.4 * number)))
+        if match := re.search(r"(?:within|under|less than|at most)\s*(\d+(?:\.\d+)?)\s*(s|sec\w*|min\w*)\b", text):
+            found.maxRuntime = float(match[1]) * (60 if match[2].startswith("m") else 1)
+        if match := re.search(r"(\d+(?:\.\d+)?)\s*(gb|mb)\b", text):
+            found.maxMemory = float(match[1]) * (1024 if match[2] == "gb" else 1)
+        if has("little memory", "low memory", "save memory", "less memory"):
+            found.objective = "memory"
+        found.previous = has("same as", "as before", "last time", "the same but", "the same, but")
+        return found
+
+
+# -- 3. the Configuration agent: what transfer learning proposes -----------------------------------------------------------
+class ConfigurationAgent:
+    """Transfers thresholds and execution settings from the experience to the new task."""
+
+    def __init__(self, experience: Experience):
+        self.experience = experience
+        self.refresh()
+
+    def refresh(self) -> None:
+        self.runs = self.experience.runs()
+        self._thresholds = self._execution = None
+
+    @property
+    def thresholds(self) -> ThresholdTransfer:
+        self._thresholds = self._thresholds or ThresholdTransfer(self.runs)
+        return self._thresholds
+
+    @property
+    def execution(self) -> ExecutionTransfer:
+        self._execution = self._execution or ExecutionTransfer(self.runs)
+        return self._execution
+
+    def settings(self, maxWorkers: int) -> list[dict]:
+        """The settings that may be chosen: no more threads than allowed, nor than the experience covers."""
+        known = max([run["execution"]["workers"] for run in self.runs], default=1)
+        return candidates(max(1, min(maxWorkers, known)))
+
+    def curve(self, database: FuzzyDatabase, family: str, parameters: dict, neighbours=None):
+        """(grid of thresholds, predicted log10 numbers of patterns, reason); the curve is None if nothing is similar."""
+        rows = len(database)
+        if not self.thresholds.ready:
+            return None, None, "there is too little experience"
+        support = np.bincount(database.labels, database.degrees, len(database.names)) / UNIT
+        top = max(int(support.max(initial=1)), 2)
+        grid = np.unique(np.geomspace(max(1, rows // 2000), top, 32).round().astype(int))
+        # the shape of the curve comes from relative quantities, so that a part of a large database is enough
+        part, scaled = meta.sampleRows(database, parameters, 5000)
+        at = lambda x: scaled | {"minSup": min(1.0, float(x / rows))}
+        pairs = meta.pairSupports(part, family, at(grid[0]), neighbours)
+        tasks = [meta.features(part, family, at(x), neighbours, pairs) for x in grid]
+        novelty = min(self.thresholds.similarity.novelty(vector(task)) for task in tasks)
+        if novelty > self.thresholds.similarity.limit:
+            return None, None, f"no earlier dataset is similar enough (novelty {novelty:.1f})"
+        curve, _ = self.thresholds.curve(tasks)
+        return grid, curve, f"transferred from {len({r['task'] for r in self.runs})} earlier tasks (novelty {novelty:.1f})"
+
+    def remembered(self, task: str, maxWorkers: int) -> dict | None:
+        """The fastest setting of this very task, if it was run with several settings before."""
+        runs = [r for r in self.runs if r["task"] == task and r["status"] == "ok"
+                and r["execution"]["workers"] <= maxWorkers]
+        if len({json.dumps(r["execution"], sort_keys=True) for r in runs}) < 4:
+            return None
+        return min(runs, key=lambda r: r["seconds"])
+
+
+# -- 4. the Optimization agent: adaptation to the target ----------------------------------------------------------------------
+class OptimizationAgent:
+    """Chooses the execution setting: transferred, then adapted by a few trial runs on a sample if that can pay off."""
+
+    def __init__(self, configuration: ConfigurationAgent, payback: float = 10.0):
+        self.configuration, self.payback = configuration, payback
+
+    def score(self, seconds, memory, objective: str):
+        return {"runtime": seconds, "memory": memory}.get(objective, (seconds + memory) / 2)
+
+    def choose(self, found: dict, objective: str, maxWorkers: int, trial=None, trials: int = 6,
+               maxMemory: float | None = None) -> dict:
+        """``trial(setting)`` runs a sample and returns its measurements, or None if it did not end in time."""
+        transfer = self.configuration.execution
+        safe = dict(reference())
+        if not transfer.knows(found):
+            return {"execution": safe, "origin": "default", "reason": "the experience has no similar task, so that the "
+                    "default settings with one thread are used", "trials": [], "predictedSeconds": None}
+        options = self.configuration.settings(maxWorkers)
+        seconds, spread = transfer.predict(found, options)
+        memory, _ = transfer.predict(found, options, "searchMemoryMB")
+        base = transfer.referenceSeconds(found)
+        observed, log, origin = [], [], "transfer"
+        if trial is not None and base > self.payback:                  # a trial must be cheap compared with the run
+            anchor = trial(safe)
+            if anchor:
+                log.append({"execution": safe, "seconds": anchor["seconds"]})
+                tried = {json.dumps(safe)}
+                for _ in range(trials):
+                    mean, deviation = transfer.adapt(found, options, observed)
+                    best = min([0.0, *(value for _, value in observed)])
+                    gain = expectedImprovement(mean, deviation, best)
+                    order = [i for i in np.argsort(-gain) if json.dumps(options[i]) not in tried]
+                    if not order or gain[order[0]] < 0.01:
+                        break
+                    setting = options[order[0]]
+                    tried.add(json.dumps(setting))
+                    result = trial(setting)
+                    value = math.log(result["seconds"] / anchor["seconds"]) if result else math.log(3)
+                    observed.append((setting, value))
+                    log.append({"execution": setting, "seconds": result["seconds"] if result else None})
+                seconds, spread = transfer.adapt(found, options, observed)
+                origin = "transfer and trial runs"
+        value = self.score(seconds, memory, objective)
+        best = int(np.argmin(value + (0.5 * spread if objective != "memory" else 0)))
+        front = pareto(np.column_stack([seconds, memory]).round(3)) if len(options) < 5000 else []
+        if value[best] > math.log(1 - SMALL_GAIN):
+            return {"execution": safe, "origin": "default", "trials": log, "predictedSeconds": base,
+                    "reason": "no setting promises a gain of 5% over the default settings"}
+        return {"execution": options[best], "origin": origin, "trials": log,
+                "predictedSeconds": base * math.exp(float(seconds[best])),
+                "reason": f"predicted: {math.exp(-float(seconds[best])):.2f} times as fast as the default settings, with "
+                          f"{math.exp(float(memory[best])):.2f} times their search memory",
+                "paretoFront": [{"execution": options[i], "relativeSeconds": round(math.exp(float(seconds[i])), 3),
+                                 "relativeMemory": round(math.exp(float(memory[i])), 3)} for i in front[:10]]}
+
+
+# -- 5. the Monitoring agent ----------------------------------------------------------------------------------------------
+class MonitoringAgent:
+    """Classifies a failed run and proposes what to do. The thresholds are never changed here."""
+
+    @staticmethod
+    def judge(result: dict, execution: dict, attempt: int) -> dict:
+        status = result["status"]
+        if status == "ok":
+            return {"class": "success", "action": "continue"}
+        if status == "memory" and execution["workers"] > 1 and attempt < 3:
+            return {"class": "algorithmic", "action": "retry", "execution": canonical(
+                execution | {"workers": 1, "chunksPerWorker": 32}), "why": "one thread needs less memory"}
+        if status == "error" and "process ended without a result" in result["message"] and attempt < 2:
+            return {"class": "infrastructure", "action": "retry", "execution": execution,
+                    "why": "the process was ended from outside"}
+        advice = {"timeout": "allow more time or raise minSup", "memory": "allow more memory or raise minSup",
+                  "patterns": "raise minSup", "error": "see the message"}[status]
+        return {"class": "invalid" if status == "error" else "algorithmic", "action": "stop", "why": advice}
+
+
+# -- 6. the Learning agent ------------------------------------------------------------------------------------------------
+class LearningAgent:
+    """Writes every run into the experience, and approved partitions into the knowledge."""
+
+    def __init__(self, experience: Experience, knowledge: PartitionTransfer):
+        self.experience, self.knowledge = experience, knowledge
+
+    def record(self, task, source, found, execution, result) -> None:
+        if "process ended without a result" in (result.get("message") or ""):
+            return                                   # says nothing about the setting
+        self.experience.add(task, source, found, execution, result)
+
