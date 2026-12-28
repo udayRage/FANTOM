@@ -1,5 +1,9 @@
 name: tests
-on: [push, pull_request]
+on:
+  push:
+    branches-ignore: [main]   # on main, publish.yml runs these tests
+  pull_request:
+  workflow_call:
 permissions:
   contents: read
 jobs:

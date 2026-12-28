@@ -1,0 +1,84 @@
+# Every push to main: tests, then TestPyPI, then an installation from there, then PyPI. A failure stops the rest.
+# Needs the repository secrets TEST_PYPI_API_TOKEN and PYPI_API_TOKEN.
+name: publish
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: publish
+  cancel-in-progress: false
+jobs:
+  test:
+    if: github.repository == 'veenaRage/FANTOM'   # not in forks
+    uses: ./.github/workflows/tests.yml
+
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the version counts the commits
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: ./release.sh build
+      - id: version
+        run: echo "version=$(./release.sh version)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  testpypi:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - run: ./release.sh upload testpypi
+        env:
+          TWINE_USERNAME: __token__
+          TWINE_PASSWORD: ${{ secrets.TEST_PYPI_API_TOKEN }}
+      - name: Install from TestPyPI and mine a small database
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          pip install --quiet "numpy>=2" "numba>=0.63"
+          for _ in $(seq 1 12); do
+            pip install --quiet --no-cache-dir --no-deps --index-url https://test.pypi.org/simple/ "fantom==$VERSION" && break
+            sleep 10
+          done
+          cd "$RUNNER_TEMP"
+          python - <<'END'
+          import fantom
+          database = fantom.FuzzyDatabase.fromRows([["a.High", "b.High"], ["a.High", "b.High"]], [[0.8, 0.6], [0.9, 0.7]])
+          assert len(fantom.mine(database, minSup=1).top(3)) == 3
+          END
+
+  pypi:
+    needs: [build, testpypi]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - run: ./release.sh upload pypi
+        env:
+          TWINE_USERNAME: __token__
+          TWINE_PASSWORD: ${{ secrets.PYPI_API_TOKEN }}

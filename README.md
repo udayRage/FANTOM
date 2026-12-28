@@ -8,6 +8,8 @@ compiled, multithreaded search, whose constraints can be combined freely. On top
 and explain an experiment, and transfer to a new dataset what earlier ones have taught (see [Agents](#agents)). An early
 experiment is in `prototype/`.
 
+Install it with `pip install fantom`, or `pip install "fantom[all]"` with the agents and figures. It needs Python 3.12 or later.
+
 ```python
 import fantom
 
@@ -190,3 +192,10 @@ runs the notebooks, which downloads data. `.github/workflows/tests.yml` runs the
 Python 3.12 or later. `python -m pytest` compares every combination of constraints with an enumeration of the
 definitions, and all miners above with recorded results of PAMI (`benchmarks/pami_reference.py`). The first call after
 an installation compiles the search, which takes about ten seconds; the compiled code is then kept.
+
+### Releases
+
+Every push to `main` is released by `.github/workflows/publish.yml`: if the tests pass, the package goes to TestPyPI, is installed
+from there and tried, and then goes to PyPI. The version is the `MAJOR.MINOR` of `pyproject.toml` followed by the number of
+commits, so it grows by itself. To release from your own computer, with your tokens in `~/.pypirc`, run `./release.sh`;
+`./release.sh --help` lists the options. The workflow needs the repository secrets `TEST_PYPI_API_TOKEN` and `PYPI_API_TOKEN`.
