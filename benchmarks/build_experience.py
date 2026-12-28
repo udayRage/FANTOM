@@ -1,4 +1,4 @@
-"""Collect the experience from which FANTOM transfers: many tasks, each run with several execution settings.
+"""Collect the experience from which ATFPM transfers: many tasks, each run with several execution settings.
 
     python benchmarks/build_experience.py settings out.sqlite independent groups skewed
     python benchmarks/build_experience.py settings out.sqlite name=/path/to/fuzzy/database
@@ -20,14 +20,14 @@ import time
 
 import numpy as np
 
-from fantom import FuzzyDatabase, MiningStopped, Neighbours, mine
-from fantom.agent.agents import taskId
-from fantom.agent.execution import Session
-from fantom.agent.experience import Experience
-from fantom.agent.features import features
-from fantom.agent.schema import candidates
-from fantom.agent.transfer import reference, searchThreshold
-from fantom.data.synthetic import FAMILIES, familyDatabase
+from atfpm import FuzzyDatabase, MiningStopped, Neighbours, mine
+from atfpm.agent.agents import taskId
+from atfpm.agent.execution import Session
+from atfpm.agent.experience import Experience
+from atfpm.agent.features import features
+from atfpm.agent.schema import candidates
+from atfpm.agent.transfer import reference, searchThreshold
+from atfpm.data.synthetic import FAMILIES, familyDatabase
 
 DATABASES, SETTINGS, WORKERS, LIMIT = 5, 9, 4, 6.0
 

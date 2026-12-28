@@ -8,7 +8,7 @@ import time
 import numpy as np
 import pandas as pd
 
-from fantom import Partition, mine
+from atfpm import Partition, mine
 
 # categories of the map legend of Soramame; a boundary lies midway between adjacent integer limits
 TERMS = ("0-10", "11-15", "16-35", "36-50", "51-70", "71+")

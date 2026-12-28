@@ -1,7 +1,7 @@
 """Write the test cases in ``tests/cases``: python tests/make_cases.py
 
 The expected results come from ``tests/reference.py``, which enumerates the definitions with exact fractions and shares
-no code with FANTOM. Every case is small enough to be checked by hand.
+no code with ATFPM. Every case is small enough to be checked by hand.
 """
 
 import json

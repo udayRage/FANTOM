@@ -8,11 +8,11 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import fantom
-from fantom import FuzzyDatabase, Kind, Neighbours, Partition
-from fantom.data.database import splitLabel
-from fantom.data.synthetic import randomDatabase
-from fantom.fuzzify import CLASSIC, fuzzifyFile, fuzzifyTable
+import atfpm
+from atfpm import FuzzyDatabase, Kind, Neighbours, Partition
+from atfpm.data.database import splitLabel
+from atfpm.data.synthetic import randomDatabase
+from atfpm.fuzzify import CLASSIC, fuzzifyFile, fuzzifyTable
 
 
 def write(tmp_path, text, name="db.txt"):
@@ -30,7 +30,7 @@ def test_kinds_are_recognised_and_saved(text, kind, rows, tmp_path):
     db.save(tmp_path / "again.txt")
     again = FuzzyDatabase.fromFile(tmp_path / "again.txt")
     if rows:
-        assert [list(p) for p in fantom.mine(again, 0.01)] == [list(p) for p in fantom.mine(db, 0.01)]
+        assert [list(p) for p in atfpm.mine(again, 0.01)] == [list(p) for p in atfpm.mine(db, 0.01)]
 
 
 @pytest.mark.parametrize("text, message", [
@@ -48,7 +48,7 @@ def test_a_point_without_term_is_one_item():
 
 def test_repeated_labels_keep_the_largest_degree_and_zeros_are_absent():
     db = FuzzyDatabase.fromRows([["a.L", "a.L", "b.L"]], [[.2, .7, 0]])
-    assert fantom.mine(db, 0.1)["a.L"] == {"support": .7} and len(fantom.mine(db, 0.1)) == 1
+    assert atfpm.mine(db, 0.1)["a.L"] == {"support": .7} and len(atfpm.mine(db, 0.1)) == 1
 
 
 @pytest.mark.parametrize("options", [
@@ -59,37 +59,37 @@ def test_repeated_labels_keep_the_largest_degree_and_zeros_are_absent():
     dict(minSup=1, neighbours=Neighbours({"zz": []}))])
 def test_invalid_parameters(options):
     with pytest.raises(ValueError):
-        fantom.mine(randomDatabase(10, 3, temporal=True, seed=0), **options)
+        atfpm.mine(randomDatabase(10, 3, temporal=True, seed=0), **options)
 
 
 def test_parameters_that_the_database_does_not_support():
     plain = randomDatabase(20, 3, seed=0)
     with pytest.raises(ValueError, match="timestamps"):
-        fantom.mine(plain, 1, maxPer=3)
-    status = {p.name: p.status for p in fantom.parameters(plain)}
+        atfpm.mine(plain, 1, maxPer=3)
+    status = {p.name: p.status for p in atfpm.parameters(plain)}
     assert status["minSup"] == "compulsory" and status["maxPer"] == status["maxIAT + minPS"] == "unavailable"
-    status = {p.name: p.status for p in fantom.parameters(randomDatabase(20, 3, temporal=True, seed=0))}
+    status = {p.name: p.status for p in atfpm.parameters(randomDatabase(20, 3, temporal=True, seed=0))}
     assert status["maxPer"] == status["maxIAT + minPS"] == status["termsPerItem"] == "optional"
     twice = FuzzyDatabase.fromRows([["a.L"]] * 2, [[1]] * 2, [4, 4])
-    assert {p.name: p.status for p in fantom.parameters(twice)}["maxIAT + minPS"] == "unavailable"
-    assert len(fantom.mine(twice, 1, maxPer=4)) == 1
+    assert {p.name: p.status for p in atfpm.parameters(twice)}["maxIAT + minPS"] == "unavailable"
+    assert len(atfpm.mine(twice, 1, maxPer=4)) == 1
     with pytest.raises(ValueError, match="distinct"):
-        fantom.mine(twice, 1, maxIAT=2, minPS=1)
+        atfpm.mine(twice, 1, maxIAT=2, minPS=1)
 
 
 def test_limits():
     db = randomDatabase(2000, 14, 1.0, seed=0)
-    with pytest.raises(fantom.MiningStopped, match="patterns"):
-        fantom.mine(db, 1, maxPatterns=1000, workers=2)
-    with pytest.raises(fantom.MiningStopped, match="longer"):
-        fantom.mine(db, 1, timeout=0.05, workers=2)
+    with pytest.raises(atfpm.MiningStopped, match="patterns"):
+        atfpm.mine(db, 1, maxPatterns=1000, workers=2)
+    with pytest.raises(atfpm.MiningStopped, match="longer"):
+        atfpm.mine(db, 1, timeout=0.05, workers=2)
 
 
 def test_empty_results(tmp_path):
     db = randomDatabase(10, 3, seed=0)
-    assert len(fantom.mine(db, 100)) == 0 and fantom.mine(db, 100).top(3) == []
+    assert len(atfpm.mine(db, 100)) == 0 and atfpm.mine(db, 100).top(3) == []
     empty = FuzzyDatabase.fromFile(write(tmp_path, ""))
-    assert len(fantom.mine(empty, 1)) == 0 and fantom.profile(empty).rows == 0 and fantom.parameters(empty)
+    assert len(atfpm.mine(empty, 1)) == 0 and atfpm.profile(empty).rows == 0 and atfpm.parameters(empty)
 
 
 def test_neighbours(tmp_path):
@@ -121,19 +121,19 @@ def test_fuzzification_of_every_layout(tmp_path):
     rows = {"transactional": "a\tb:3\t11\n", "temporal": "7\ta\tb:3\t11\n", "utility": "a\tb:14:3\t11\n"}
     for layout, text in rows.items():
         db = fuzzifyFile(write(tmp_path, text), CLASSIC, layout)
-        assert {p.labels[0]: p.support for p in fantom.mine(db, 0.01, maxLength=1)} == {"a.L": .6, "a.M": .4, "b.H": 1}
+        assert {p.labels[0]: p.support for p in atfpm.mine(db, 0.01, maxLength=1)} == {"a.L": .6, "a.M": .4, "b.H": 1}
     db = fuzzifyFile(write(tmp_path, "1\t2:a\ta:3\t11\n"), {"a": CLASSIC}, "segmented")
     assert db.kind is Kind.segmented and set(db.names) == {"(1,a).L", "(1,a).M", "(2,a).H"}
     table = pd.DataFrame({"x": [1, 6, np.nan], "y": [11, 0, 3]})
     db = fuzzifyTable(table, {"x": CLASSIC, "y": Partition(("Lo", "Hi"), (5,), (0,))}, stamps=[1, 2, 3])
-    assert {p.labels[0]: p.support for p in fantom.mine(db, 0.1, maxLength=1)} == {"x.L": 1, "x.M": 1, "y.Hi": 1, "y.Lo": 2}
+    assert {p.labels[0]: p.support for p in atfpm.mine(db, 0.1, maxLength=1)} == {"x.L": 1, "x.M": 1, "y.Hi": 1, "y.Lo": 2}
     with pytest.raises(ValueError, match="no partition"):
         fuzzifyTable(table, {"x": CLASSIC})
 
 
 def test_output(tmp_path):
     db = randomDatabase(50, 4, temporal=True, seed=2)
-    found = fantom.mine(db, 2, maxPer=60)
+    found = atfpm.mine(db, 2, maxPer=60)
     frame = found.toDataFrame()
     assert len(frame) == len(found) == sum(found.lengths().values()) and list(frame) == ["pattern", "support", "periodicity"]
     found.save(tmp_path / "p.txt")
@@ -144,7 +144,7 @@ def test_output(tmp_path):
 
 def test_command_line(tmp_path):
     randomDatabase(50, 4, temporal=True, seed=2).save(tmp_path / "db.txt")
-    run = lambda *a: subprocess.run([sys.executable, "-m", "fantom", str(tmp_path / "db.txt"), *a], capture_output=True,
+    run = lambda *a: subprocess.run([sys.executable, "-m", "atfpm", str(tmp_path / "db.txt"), *a], capture_output=True,
                                     text=True)
     assert "compulsory" in run().stdout
     assert run("--minSup", "2", "--maxPer", "60", "--output", str(tmp_path / "o.txt")).returncode == 0

@@ -19,10 +19,10 @@ all = ["atfpm[agent]", "pandas", "matplotlib", "plotly"]
 test = ["atfpm[all]", "pytest", "nbformat", "nbclient", "ipykernel"]
 
 [tool.setuptools.packages.find]
-include = ["fantom*"]
+include = ["atfpm*"]
 
 [tool.setuptools.package-data]
-"fantom.agent" = ["experience.jsonl.gz"]
+"atfpm.agent" = ["experience.jsonl.gz"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

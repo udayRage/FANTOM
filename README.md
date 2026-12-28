@@ -1,6 +1,6 @@
-# FANTOM
+# ATFPM
 
-Fuzzy Agentic Network for Transfer-based Pattern Mining: agentic AI and transfer learning for pattern mining in fuzzy
+Agentic Transfer-learning for Fuzzy Pattern Mining: agentic AI and transfer learning for pattern mining in fuzzy
 datasets.
 
 The mining core replaces the CPU programs for fuzzy data in [PAMI](https://github.com/UdayLab/PAMI) by one
@@ -9,27 +9,26 @@ and explain an experiment, and transfer to a new dataset what earlier ones have 
 experiment is in `prototype/`.
 
 Install it with `pip install atfpm`, or `pip install "atfpm[all]"` with the agents and figures. It needs Python 3.12 or later.
-The package is called `atfpm` on PyPI, and is imported as `fantom`.
 
 ```python
-import fantom
+import atfpm
 
-database = fantom.FuzzyDatabase.fromRows(
+database = atfpm.FuzzyDatabase.fromRows(
     [["PM2.5.High", "NO2.High"], ["PM2.5.High", "NO2.Low"], ["PM2.5.High", "NO2.High"]],
     [[0.8, 0.6], [0.5, 1.0], [0.9, 0.7]], stamps=[1, 2, 4])          # or FuzzyDatabase.fromFile("database.txt")
-for parameter in fantom.parameters(database):                        # what this database needs and allows
+for parameter in atfpm.parameters(database):                        # what this database needs and allows
     print(parameter.name, parameter.status, parameter.reason)
-patterns = fantom.mine(database, minSup=1, maxPer=3)
+patterns = atfpm.mine(database, minSup=1, maxPer=3)
 print(patterns.top(3))
 ```
 
-In a terminal: `python -m fantom database.txt` describes the database and its parameters, and
-`python -m fantom database.txt --minSup 0.1 --maxPer 24` mines it.
+In a terminal: `python -m atfpm database.txt` describes the database and its parameters, and
+`python -m atfpm database.txt --minSup 0.1 --maxPer 24` mines it.
 
 If you know how many patterns you want, but no threshold, ask for the strongest ones. A large result can be condensed:
 
 ```python
-best = fantom.mineTopK(database, k=20, minLength=2, maxPer=3)        # exact, ties included
+best = atfpm.mineTopK(database, k=20, minLength=2, maxPer=3)        # exact, ties included
 patterns.closed(), patterns.maximal()                                # without the patterns that others imply
 patterns.rules(minConf=0.6, minLift=1.2)                             # fuzzy association rules
 ```
@@ -53,33 +52,33 @@ a parameter study. Install with `pip install -e ".[notebooks]"` and start `jupyt
 | `10_fewer_and_better_patterns` | new: top-k, closed, maximal, rules | supermarket, rain |
 | `11_agents_and_transfer_learning` | the agents | PM2.5, simulated readings |
 
-The data come from the [dataset page](https://u-aizu.ac.jp/~udayrage/download.html). `fantom.data.datasets.load("pollution", rows=2160)`
-downloads only as much of a file as it needs and keeps it in `~/.cache/fantom/datasets`.
+The data come from the [dataset page](https://u-aizu.ac.jp/~udayrage/download.html). `atfpm.data.datasets.load("pollution", rows=2160)`
+downloads only as much of a file as it needs and keeps it in `~/.cache/atfpm/datasets`.
 
 ## Hierarchy
 
 | Package | Content |
 |---|---|
-| `fantom.data` | the fuzzy database (transactional, temporal, segmented), neighbourhoods (files or distances), profile, public and synthetic data |
-| `fantom.fuzzify` | membership functions, and conversion of tables and files of quantities |
-| `fantom.patterns` | the pattern families by question: `occurrence`, `time`, `space`, `cover` |
-| `fantom.engine` | the two searches (co-occurrence, coverage), top-k, exact arithmetic, results |
-| `fantom.agent` | the agents, transfer learning, validation, experience and command line |
-| `fantom.baselines`, `fantom.visualise` | methods for ablation studies; figures and maps |
+| `atfpm.data` | the fuzzy database (transactional, temporal, segmented), neighbourhoods (files or distances), profile, public and synthetic data |
+| `atfpm.fuzzify` | membership functions, and conversion of tables and files of quantities |
+| `atfpm.patterns` | the pattern families by question: `occurrence`, `time`, `space`, `cover` |
+| `atfpm.engine` | the two searches (co-occurrence, coverage), top-k, exact arithmetic, results |
+| `atfpm.agent` | the agents, transfer learning, validation, experience and command line |
+| `atfpm.baselines`, `atfpm.visualise` | methods for ablation studies; figures and maps |
 
 ## Agents
 
 ```python
-from fantom.agent import FantomAgent
+from atfpm.agent import AtfpmAgent
 
-agent = FantomAgent()                                       # asks in the terminal before the full run
+agent = AtfpmAgent()                                       # asks in the terminal before the full run
 result = agent.mine("database.txt", minSup=0.05, maxPer=100, maxRuntime=60, maxMemory=2000)
 result = agent.run("database.txt", "periodic patterns with maxPer 100, about 200 patterns")     # minSup is advised
 result = agent.run(table, units="µg/m³", request="frequent patterns")      # a table of numbers: also the fuzzy terms
 print(result.summary(), result.patterns())
 ```
 
-In a terminal: `python -m fantom.agent database.txt "periodic patterns with maxPer 100"`. Install with
+In a terminal: `python -m atfpm.agent database.txt "periodic patterns with maxPer 100"`. Install with
 `pip install "atfpm[agent]"`; the agents need Linux.
 
 The behaviour follows `PAMI.agent`: the plan is approved before the full run, runs take place in a separate process with
@@ -158,7 +157,7 @@ from the data: the kind of database, the way in which two lists are joined, and 
 
 ## Where PAMI's programs went
 
-| PAMI | FANTOM |
+| PAMI | ATFPM |
 |---|---|
 | `MFFIMiner` | `mine(db, minSup)` |
 | `FFIMiner` | `mine(db, minSup, termsPerItem=1)` |
@@ -187,7 +186,7 @@ from the data: the kind of database, the way in which two lists are joined, and 
 ## Development
 
 `tests/cases/*.json` holds small databases with parameters and expected results for every algorithm. The results come from an
-independent enumeration (`tests/make_cases.py`), not from FANTOM. `FANTOM_NOTEBOOKS=1 python -m pytest tests/test_notebooks.py` also
+independent enumeration (`tests/make_cases.py`), not from ATFPM. `ATFPM_NOTEBOOKS=1 python -m pytest tests/test_notebooks.py` also
 runs the notebooks, which downloads data. `.github/workflows/tests.yml` runs the tests on Python 3.12 and 3.14.
 
 Python 3.12 or later. `python -m pytest` compares every combination of constraints with an enumeration of the

@@ -2,7 +2,7 @@
 
 import pytest
 
-from fantom import FuzzyDatabase, Partition, mine, visualise
+from atfpm import FuzzyDatabase, Partition, mine, visualise
 
 pytest.importorskip("matplotlib").use("Agg")
 import matplotlib.pyplot as plt

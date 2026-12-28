@@ -8,13 +8,13 @@ from nbconvert import HTMLExporter
 from pygments.formatters import HtmlFormatter
 
 DOCS = Path(__file__).resolve().parent
-SOURCE = "https://github.com/veenaRage/FANTOM/blob/main/notebooks/"
+SOURCE = "https://github.com/veenaRage/atfpm/blob/main/notebooks/"
 PAGE = """<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-<title>{title} | FANTOM</title>
+<title>{title} | ATFPM</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;700;800&amp;display=swap">
 <link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="code.css"></head><body>
-<nav><a href="../index.html">FANTOM</a><a href="../index.html#notebooks">All notebooks</a><a href="{source}">Notebook file</a></nav>
+<nav><a href="../index.html">ATFPM</a><a href="../index.html#notebooks">All notebooks</a><a href="{source}">Notebook file</a></nav>
 <main class="book">
 {body}
 <div class="turn"><span>{before}</span><span>{after}</span></div>
